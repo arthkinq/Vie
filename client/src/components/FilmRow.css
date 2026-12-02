@@ -35,10 +35,16 @@
   gap: 24px;
   padding: 10px 40px 20px;
   overflow: auto hidden !important;
-  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.film-row-track:active {
+  cursor: grabbing;
 }
 
 .film-row-track::-webkit-scrollbar {
@@ -67,4 +73,5 @@
   width: 100% !important;
   aspect-ratio: 2 / 3 !important;
   object-fit: cover !important;
+  pointer-events: none;
 }

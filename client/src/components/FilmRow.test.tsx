@@ -83,9 +83,27 @@ describe('FilmRow Component', () => {
     )
     const track = container.querySelector('.film-row-track')!
 
-    // прокрутка колесиком
-    fireEvent.wheel(track, { deltaY: 100 })
+    Object.defineProperty(track, 'clientWidth', { value: 500, configurable: true })
+    Object.defineProperty(track, 'scrollWidth', { value: 1500, configurable: true })
+
     fireEvent.wheel(track, { deltaY: 0 })
+
+    // скролл вправо
+    const wheelRight = fireEvent.wheel(track, { deltaY: 100 })
+    expect(wheelRight).toBe(false)
+    expect(track.scrollLeft).toBe(100)
+
+    // скролл влево
+    const wheelLeft = fireEvent.wheel(track, { deltaY: -50 })
+    expect(wheelLeft).toBe(false)
+    expect(track.scrollLeft).toBe(50)
+
+    // на краях скролл страницы не блокируется
+    track.scrollLeft = 0
+    expect(fireEvent.wheel(track, { deltaY: -50 })).toBe(true)
+
+    track.scrollLeft = 1000
+    expect(fireEvent.wheel(track, { deltaY: 50 })).toBe(true)
   })
 
   it('обрабатывает перетаскивание мышью и глушит клик после перемещения', () => {

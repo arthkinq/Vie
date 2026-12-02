@@ -23,6 +23,8 @@ export default function FilmRow({
   const startX = useRef(0)
   const startScrollLeft = useRef(0)
   const wasDragged = useRef(false)
+  //видимость ряда
+  const isVisible = movies.length >= minCount
 
   // скролл колесиком мыши по горизонтали
   useEffect(() => {
@@ -30,7 +32,14 @@ export default function FilmRow({
     if (!el) return
 
     const handleWheel = (e: WheelEvent) => {
-      if (e.deltaY !== 0) {
+      if (e.deltaY === 0) return
+
+      // проверка, есть ли куда скроллить ленту
+      const canScrollLeft = e.deltaY < 0 && el.scrollLeft > 0
+      const canScrollRight = e.deltaY > 0 && el.scrollLeft < el.scrollWidth - el.clientWidth - 1
+
+      //заглушка скролла страницы только если ленте есть куда двигаться
+      if (canScrollLeft || canScrollRight) {
         e.preventDefault()
         el.scrollLeft += e.deltaY
       }
@@ -38,7 +47,7 @@ export default function FilmRow({
 
     el.addEventListener('wheel', handleWheel, { passive: false })
     return () => el.removeEventListener('wheel', handleWheel)
-  }, [])
+  }, [isVisible])
 
   // нажали левую кнопку мыши
   const handleMouseDown = (e: React.MouseEvent) => {
