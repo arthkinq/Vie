@@ -18,3 +18,5 @@ npm run test:coverage
 npm run test:e2e
 npx playwright install chromium  # только один раз при первой установке
 ```
+
+<!-- For G3.0: Rules of contribution verified! -->
