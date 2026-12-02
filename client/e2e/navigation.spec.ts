@@ -36,3 +36,5 @@ test('user opens the about page from the header', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'О нашем кинотеатре' })).toBeVisible()
 })
+
+// Verified e2e pipeline for G3.2
