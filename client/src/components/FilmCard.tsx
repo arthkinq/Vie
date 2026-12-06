@@ -36,6 +36,7 @@ export function FilmFrame({ poster, title, alwaysLit = false, className = '' }: 
             alt={title}
             className="film-card-poster"
             loading="lazy"
+            decoding="async"
             onError={() => setHasError(true)}
           />
         ) : (
