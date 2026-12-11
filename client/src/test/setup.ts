@@ -20,3 +20,11 @@ window.ResizeObserver =
     unobserve() {}
     disconnect() {}
   }
+
+globalThis.Worker =
+  globalThis.Worker ||
+  (class {
+    onmessage: ((event: MessageEvent) => void) | null = null
+    postMessage() {}
+    terminate() {}
+  } as unknown as typeof Worker)
