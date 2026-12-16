@@ -2,12 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   deleteBookmark,
   deleteRating,
+  deleteTicket,
   getBookmarks,
+  getMovieReviews,
   getRatings,
+  getTickets,
   login,
   register,
   saveBookmark,
   saveRating,
+  saveTicket,
 } from './api'
 
 afterEach(() => {
@@ -124,5 +128,50 @@ describe('api', () => {
     )
 
     await expect(getRatings('bad')).rejects.toThrow('Необходима авторизация')
+  })
+
+  it('fetches public reviews for a movie', async () => {
+    const reviews = [{ username: 'vika', value: 8, review: 'Хороший фильм' }]
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => reviews,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await getMovieReviews(5)).toEqual(reviews)
+    expect(fetchMock).toHaveBeenCalledWith('/api/movies/5/reviews')
+  })
+
+  it('sends ticket requests with auth token', async () => {
+    const ticket = {
+      id: 1,
+      movieId: 3,
+      image: 'data:image/png;base64,AAAA',
+      createdAt: '2026-12-16T00:00:00.000Z',
+    }
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => [ticket] })
+      .mockResolvedValueOnce({ ok: true, json: async () => ticket })
+      .mockResolvedValueOnce({ ok: true })
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await getTickets('t1')).toEqual([ticket])
+    expect(fetchMock).toHaveBeenCalledWith('/api/tickets', {
+      headers: { Authorization: 'Bearer t1' },
+    })
+
+    expect(await saveTicket('t1', 3, ticket.image)).toEqual(ticket)
+    expect(fetchMock).toHaveBeenCalledWith('/api/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer t1' },
+      body: JSON.stringify({ movieId: 3, image: ticket.image }),
+    })
+
+    await deleteTicket('t1', 1)
+    expect(fetchMock).toHaveBeenCalledWith('/api/tickets/1', {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer t1' },
+    })
   })
 })

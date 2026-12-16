@@ -5,8 +5,10 @@ import { db, toMovie, type MovieRow, type User } from './db.ts'
 
 export const app = express()
 const port = Number(process.env.PORT) || 3000
+const maxTickets = 1000
+const maxTicketsBytes = 2 * 1024 * 1024 * 1024
 
-app.use(express.json())
+app.use(express.json({ limit: '2mb' }))
 app.use('/api/posters', express.static(join(import.meta.dirname, '../data/posters')))
 
 app.get('/api/movies', (_req, res) => {
@@ -21,6 +23,23 @@ app.get('/api/movies/:id', (req, res) => {
     return
   }
   res.json(toMovie(row as MovieRow))
+})
+
+app.get('/api/movies/:id/reviews', (req, res) => {
+  const movieId = Number(req.params.id)
+  if (!db.prepare('SELECT id FROM movies WHERE id = ?').get(movieId)) {
+    res.status(404).json({ error: 'Фильм не найден' })
+    return
+  }
+  const reviews = db
+    .prepare(
+      `SELECT u.username, r.value, r.review
+       FROM ratings r
+       JOIN users u ON u.id = r.user_id
+       WHERE r.movie_id = ? AND r.review IS NOT NULL AND TRIM(r.review) != ''`,
+    )
+    .all(movieId)
+  res.json(reviews)
 })
 
 app.post('/api/auth/register', async (req, res) => {
@@ -120,6 +139,47 @@ app.delete('/api/bookmarks/:movieId', requireAuth, (req, res) => {
   db.prepare('DELETE FROM bookmarks WHERE user_id = ? AND movie_id = ?').run(
     res.locals.userId,
     Number(req.params.movieId),
+  )
+  res.status(204).end()
+})
+
+app.get('/api/tickets', requireAuth, (_req, res) => {
+  const tickets = db
+    .prepare(
+      'SELECT id, movie_id AS movieId, image, created_at AS createdAt FROM tickets WHERE user_id = ? ORDER BY id DESC',
+    )
+    .all(res.locals.userId)
+  res.json(tickets)
+})
+
+app.post('/api/tickets', requireAuth, (req, res) => {
+  const { movieId, image } = req.body ?? {}
+  if (!Number.isInteger(movieId) || typeof image !== 'string' || !image.startsWith('data:image/')) {
+    res.status(400).json({ error: 'Укажите фильм и картинку билета' })
+    return
+  }
+  if (!db.prepare('SELECT id FROM movies WHERE id = ?').get(movieId)) {
+    res.status(404).json({ error: 'Фильм не найден' })
+    return
+  }
+  const stats = db
+    .prepare('SELECT COUNT(*) AS count, COALESCE(SUM(LENGTH(image)), 0) AS bytes FROM tickets')
+    .get() as { count: number; bytes: number }
+  if (stats.count >= maxTickets || stats.bytes + image.length > maxTicketsBytes) {
+    res.status(507).json({ error: 'Хранилище билетов заполнено' })
+    return
+  }
+  const createdAt = new Date().toISOString()
+  const { lastInsertRowid } = db
+    .prepare('INSERT INTO tickets (user_id, movie_id, image, created_at) VALUES (?, ?, ?, ?)')
+    .run(res.locals.userId, movieId, image, createdAt)
+  res.status(201).json({ id: Number(lastInsertRowid), movieId, image, createdAt })
+})
+
+app.delete('/api/tickets/:id', requireAuth, (req, res) => {
+  db.prepare('DELETE FROM tickets WHERE id = ? AND user_id = ?').run(
+    Number(req.params.id),
+    res.locals.userId,
   )
   res.status(204).end()
 })
