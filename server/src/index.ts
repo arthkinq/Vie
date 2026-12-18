@@ -9,7 +9,10 @@ const maxTickets = 1000
 const maxTicketsBytes = 2 * 1024 * 1024 * 1024
 
 app.use(express.json({ limit: '2mb' }))
-app.use('/api/posters', express.static(join(import.meta.dirname, '../data/posters')))
+app.use(
+  '/api/posters',
+  express.static(join(import.meta.dirname, '../data/posters'), { maxAge: '7d' }),
+)
 
 app.get('/api/movies', (_req, res) => {
   const rows = db.prepare('SELECT * FROM movies').all() as MovieRow[]
