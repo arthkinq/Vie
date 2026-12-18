@@ -1,0 +1,150 @@
+.profile-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 32px 80px;
+  color: #fece79;
+}
+
+.profile-title {
+  margin: 0 0 44px;
+  color: #fece79;
+  font-family: Philosopher, Georgia, serif;
+  font-size: clamp(26px, 2.8vw, 38px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+  margin-bottom: 56px;
+}
+
+.profile-avatar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 176px;
+  height: 176px;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: #fff9ad;
+  color: #6b5530;
+}
+
+.profile-avatar svg {
+  width: 100%;
+  height: 100%;
+}
+
+.profile-avatar-guest {
+  width: 120px;
+  height: 120px;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-username {
+  margin: 0 0 12px;
+  color: #ffd33d;
+  font-family: Philosopher, Georgia, serif;
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.profile-stat {
+  margin: 0;
+  color: #fff9ad;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.profile-guest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  max-width: 560px;
+  margin: 24px auto 0;
+  padding: 44px 36px;
+  border: 2px solid #c89b3c;
+  border-radius: 12px;
+  background-color: rgb(95 8 11 / 45%);
+  text-align: center;
+}
+
+.profile-guest-text {
+  margin: 0;
+  color: #f7ebd4;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.profile-guest .profile-login-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  padding: 12px 28px;
+  border: 2px dotted #6f0d0e;
+  border-radius: 24px;
+  background-color: #f7ebd4;
+  color: #2d1014;
+  font-family: 'Roboto Serif', Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease;
+}
+
+.profile-guest .profile-login-link:hover {
+  background-color: #fff9ad;
+}
+
+.profile-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 64px;
+}
+
+.profile-logout-button {
+  padding: 12px 32px;
+  border: 3px solid #fff9ad;
+  border-radius: 2px;
+  background-color: transparent;
+  color: #fff9ad;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.profile-logout-button:hover {
+  background-color: rgb(255 249 173 / 12%);
+}
+
+.profile-logout-button:focus-visible,
+.profile-guest .profile-login-link:focus-visible {
+  outline: 2px solid #ffd33d;
+  outline-offset: 3px;
+}
