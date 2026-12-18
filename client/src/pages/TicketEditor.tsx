@@ -145,7 +145,7 @@ const SHAPES: { id: TicketShapeId; title: string; path: string }[] = [
   },
 ]
 
-// Кнопка «Скачать»: 133x45, вогнутые углы, волна по бокам, вырез сверху и снизу на 1/3 ширины
+// Кнопка Скачать
 const DOWNLOAD_W = 133
 const DOWNLOAD_H = 45
 const DOWNLOAD_PATH = ticketShapePath(DOWNLOAD_W - 2, DOWNLOAD_H - 2, {
@@ -398,9 +398,8 @@ export default function TicketEditor() {
           </div>
 
           <div className="ticket-editor-actions">
-            {/* Стили кнопки из Ant Design будут настраиваться отдельно */}
             <Button type="primary" size="large" disabled>
-              ОПУБЛИКОВАТЬ
+              Опубликовать
             </Button>
 
             <button
@@ -418,7 +417,7 @@ export default function TicketEditor() {
                   strokeWidth="1.5"
                 />
               </svg>
-              <span className="ticket-btn-download-label">СКАЧАТЬ</span>
+              <span className="ticket-btn-download-label">Скачать</span>
             </button>
           </div>
         </section>
