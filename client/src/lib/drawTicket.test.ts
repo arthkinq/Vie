@@ -4,6 +4,8 @@ import {
   TICKET_COLORS,
   TICKET_FONT_IDS,
   TICKET_FONTS,
+  TICKET_PATTERN_COLOR,
+  TICKET_PATTERN_IDS,
   TICKET_PALETTE_IDS,
   TICKET_PALETTES,
   TICKET_SHAPES,
@@ -33,6 +35,11 @@ function createMockContext(measureTextWidth?: (text: string) => number) {
     lineTo: vi.fn(),
     arc: vi.fn(),
     closePath: vi.fn(),
+    save: vi.fn(),
+    restore: vi.fn(),
+    clip: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
     fill: vi.fn(() => {
       calls.fill++
     }),
@@ -318,5 +325,63 @@ describe('drawTicket fonts', () => {
       const title = calls.fillText.find((item) => item.x === 66 && item.y === 88)
       expect(title?.text.endsWith('…')).toBe(true)
     }
+  })
+})
+
+describe('drawTicket patterns', () => {
+  const draw = (pattern?: (typeof TICKET_PATTERN_IDS)[number]) => {
+    const { ctx, calls } = createMockContext()
+    drawTicket(ctx, { title: 'Тест', style: pattern ? { pattern } : undefined })
+    return { ctx, calls }
+  }
+
+  it('draws no pattern for the solid background', () => {
+    const { ctx, calls } = draw('solid')
+    expect(ctx.clip).not.toHaveBeenCalled()
+    const stars = draw('stars').calls
+    expect(calls.fill).toBeLessThan(stars.fill)
+  })
+
+  it('tiles stars and triangles as many filled shapes', () => {
+    const solidFills = draw('solid').calls.fill
+    expect(draw('stars').calls.fill).toBeGreaterThan(solidFills + 50)
+    expect(draw('triangles').calls.fill).toBeGreaterThan(solidFills + 50)
+  })
+
+  it('draws stripes rotated by 45 degrees', () => {
+    const { ctx, calls } = draw('stripes')
+    expect(ctx.rotate).toHaveBeenCalledWith(Math.PI / 4)
+    expect(calls.fillRect.length).toBeGreaterThan(draw('solid').calls.fillRect.length + 10)
+  })
+
+  it('clips the pattern to the ticket shape', () => {
+    for (const id of TICKET_PATTERN_IDS.filter((p) => p !== 'solid')) {
+      const { ctx } = draw(id)
+      expect(ctx.clip).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('draws the pattern before frames, fields and text', () => {
+    for (const id of TICKET_PATTERN_IDS.filter((p) => p !== 'solid')) {
+      const { ctx } = draw(id)
+      const clipOrder = vi.mocked(ctx.clip).mock.invocationCallOrder[0]
+      const firstTextOrder = vi.mocked(ctx.fillText).mock.invocationCallOrder[0]
+      expect(clipOrder).toBeLessThan(firstTextOrder)
+    }
+  })
+
+  it('uses the pattern color with 20% opacity', () => {
+    const { ctx } = createMockContext()
+    const fillStyles: string[] = []
+    vi.mocked(ctx.fill).mockImplementation(() => {
+      fillStyles.push(String(ctx.fillStyle))
+    })
+    drawTicket(ctx, { title: 'Тест', style: { pattern: 'stars' } })
+    expect(fillStyles[1]).toBe(TICKET_PATTERN_COLOR)
+    expect(TICKET_PATTERN_COLOR).toBe('rgba(250, 208, 59, 0.2)')
+  })
+
+  it('uses stars by default', () => {
+    expect(draw().calls.fill).toBe(draw('stars').calls.fill)
   })
 })

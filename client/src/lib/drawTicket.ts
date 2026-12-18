@@ -2,8 +2,10 @@ import {
   DEFAULT_TICKET_STYLE,
   TICKET_COLORS,
   TICKET_PALETTES,
+  TICKET_PATTERN_COLOR,
   ticketHeadingFont,
   type TicketPalette,
+  type TicketPatternId,
   type TicketShapeId,
   type TicketStyle,
 } from './ticketStyle'
@@ -291,6 +293,94 @@ function drawMetaLine(
   ctx.fillText(age, cursor, baseline)
 }
 
+// Узор фона
+const PATTERN_GAP = 0.2
+const STAR_SIZE = 40
+const STAR_ANGLE = (13 * Math.PI) / 180
+const TRIANGLE_SIZE = 52
+const STRIPE_WIDTH = 10
+const STRIPE_PERIOD = 30
+
+function addStarPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
+  const outer = size / 2
+  const inner = outer * 0.382
+  for (let i = 0; i < 10; i += 1) {
+    const r = i % 2 === 0 ? outer : inner
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5 + STAR_ANGLE
+    const x = cx + r * Math.cos(angle)
+    const y = cy + r * Math.sin(angle)
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+}
+
+function addTrianglePath(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
+  ctx.moveTo(cx, cy - size / 2)
+  ctx.lineTo(cx + size / 2, cy + size / 2)
+  ctx.lineTo(cx - size / 2, cy + size / 2)
+  ctx.closePath()
+}
+
+/** Плитки в шахматном порядке */
+function drawTiledPattern(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  size: number,
+  addPath: (ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) => void,
+) {
+  const pitch = size * (1 + PATTERN_GAP)
+  const rows = Math.ceil(height / pitch) + 1
+  const cols = Math.ceil(width / pitch) + 1
+
+  for (let row = -1; row < rows; row += 1) {
+    const offset = Math.abs(row % 2) * (pitch / 2)
+    for (let col = -1; col < cols; col += 1) {
+      ctx.beginPath()
+      addPath(ctx, col * pitch + pitch / 2 + offset, row * pitch + pitch / 2, size)
+      ctx.fill()
+    }
+  }
+}
+
+/** Диагональные полосы под 45 */
+function drawStripes(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const extent = Math.hypot(width, height)
+  ctx.save()
+  ctx.translate(width / 2, height / 2)
+  ctx.rotate(Math.PI / 4)
+  for (let x = -extent / 2; x < extent / 2; x += STRIPE_PERIOD) {
+    ctx.fillRect(x, -extent / 2, STRIPE_WIDTH, extent)
+  }
+  ctx.restore()
+}
+
+/**
+ * Узор на всю форму билета
+ */
+function drawBackgroundPattern(
+  ctx: CanvasRenderingContext2D,
+  pattern: TicketPatternId,
+  width: number,
+  height: number,
+  drawShapePath: () => void,
+) {
+  if (pattern === 'solid') return
+
+  ctx.save()
+  drawShapePath()
+  ctx.clip()
+  ctx.fillStyle = TICKET_PATTERN_COLOR
+
+  if (pattern === 'stars') drawTiledPattern(ctx, width, height, STAR_SIZE, addStarPath)
+  else if (pattern === 'triangles') {
+    drawTiledPattern(ctx, width, height, TRIANGLE_SIZE, addTrianglePath)
+  } else drawStripes(ctx, width, height)
+
+  ctx.restore()
+}
+
 export function drawTicket(
   ctx: CanvasRenderingContext2D,
   data: TicketDrawData,
@@ -307,6 +397,11 @@ export function drawTicket(
   drawTicketOuterShape(ctx, width, height, TEAR_X, NOTCH_RADIUS, style.shape)
   ctx.fillStyle = palette.background
   ctx.fill()
+
+  // Узор фона
+  drawBackgroundPattern(ctx, style.pattern, width, height, () =>
+    drawTicketOuterShape(ctx, width, height, TEAR_X, NOTCH_RADIUS, style.shape),
+  )
 
   // 2. Внутренние рамки (радиус 30, отступ 30, между рамками 74)
   ctx.strokeStyle = palette.frame

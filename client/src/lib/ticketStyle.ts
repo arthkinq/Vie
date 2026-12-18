@@ -69,14 +69,25 @@ export function ticketHeadingFont(fontId: TicketFontId): string {
   return `${weight} ${size}px ${family}`
 }
 
+/**
+ * Узоры фона
+ */
+export const TICKET_PATTERN_IDS = ['stars', 'stripes', 'triangles', 'solid'] as const
+
+export type TicketPatternId = (typeof TICKET_PATTERN_IDS)[number]
+
+export const TICKET_PATTERN_COLOR = 'rgba(250, 208, 59, 0.2)'
+
 export interface TicketStyle {
   shape: TicketShapeId
   palette: TicketPaletteId
   font: TicketFontId
+  pattern: TicketPatternId
 }
 
 export const DEFAULT_TICKET_STYLE: TicketStyle = {
   shape: 'rounded',
   palette: 'yellow',
   font: 'sofia',
+  pattern: 'stars',
 }

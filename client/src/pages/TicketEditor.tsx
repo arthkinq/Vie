@@ -9,6 +9,7 @@ import {
   TICKET_PALETTES,
   type TicketFontId,
   type TicketPaletteId,
+  type TicketPatternId,
   type TicketShapeId,
 } from '../lib/ticketStyle'
 import { useAppSelector } from '../store'
@@ -155,6 +156,7 @@ const DOWNLOAD_PATH = ticketShapePath(DOWNLOAD_W - 2, DOWNLOAD_H - 2, {
   notchRadius: 4,
 })
 
+// Кнопки шрифта: порядок и классы соответствуют TICKET_FONT_IDS и .font-style-N в CSS
 const FONT_BUTTONS: { id: TicketFontId; className: string; glyph: string; title: string }[] = [
   { id: 'pixelify', className: 'font-style-1', glyph: 'Å', title: 'Pixelify Sans' },
   { id: 'oswald', className: 'font-style-2', glyph: 'A', title: 'Oswald' },
@@ -170,7 +172,9 @@ export default function TicketEditor() {
   const ratings = useAppSelector((state) => state.ratings)
 
   const [selectedShape, setSelectedShape] = useState<TicketShapeId>(DEFAULT_TICKET_STYLE.shape)
-  const [selectedPattern, setSelectedPattern] = useState<number>(0)
+  const [selectedPattern, setSelectedPattern] = useState<TicketPatternId>(
+    DEFAULT_TICKET_STYLE.pattern,
+  )
   const [selectedPalette, setSelectedPalette] = useState<TicketPaletteId>(
     DEFAULT_TICKET_STYLE.palette,
   )
@@ -193,7 +197,12 @@ export default function TicketEditor() {
         year: movie.year,
         genres: movie.genres,
         rating: userRating ?? movie.rating,
-        style: { shape: selectedShape, palette: selectedPalette, font: selectedFont },
+        style: {
+          shape: selectedShape,
+          palette: selectedPalette,
+          font: selectedFont,
+          pattern: selectedPattern,
+        },
       })
     }
 
@@ -206,7 +215,7 @@ export default function TicketEditor() {
     return () => {
       cancelled = true
     }
-  }, [movie, userRating, selectedShape, selectedPalette, selectedFont])
+  }, [movie, userRating, selectedShape, selectedPalette, selectedFont, selectedPattern])
 
   const handleDownload = () => {
     const canvas = canvasRef.current
@@ -279,8 +288,8 @@ export default function TicketEditor() {
             <div className="customizer-row">
               <button
                 type="button"
-                className={`square-tool-btn ${selectedPattern === 0 ? 'active' : ''}`}
-                onClick={() => setSelectedPattern(0)}
+                className={`square-tool-btn ${selectedPattern === 'stars' ? 'active' : ''}`}
+                onClick={() => setSelectedPattern('stars')}
               >
                 <svg viewBox="0 0 24 24" className="pattern-svg">
                   <polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9" />
@@ -288,8 +297,8 @@ export default function TicketEditor() {
               </button>
               <button
                 type="button"
-                className={`square-tool-btn ${selectedPattern === 1 ? 'active' : ''}`}
-                onClick={() => setSelectedPattern(1)}
+                className={`square-tool-btn ${selectedPattern === 'stripes' ? 'active' : ''}`}
+                onClick={() => setSelectedPattern('stripes')}
               >
                 {/* Штриховка на всю область кнопки (с отступом 3px от краёв) */}
                 <svg viewBox="0 0 42 45" preserveAspectRatio="none" className="pattern-svg">
@@ -309,8 +318,8 @@ export default function TicketEditor() {
               </button>
               <button
                 type="button"
-                className={`square-tool-btn ${selectedPattern === 2 ? 'active' : ''}`}
-                onClick={() => setSelectedPattern(2)}
+                className={`square-tool-btn ${selectedPattern === 'triangles' ? 'active' : ''}`}
+                onClick={() => setSelectedPattern('triangles')}
               >
                 <svg viewBox="0 0 24 24" className="pattern-svg">
                   <polygon points="12,3 22,21 2,21" />
@@ -318,8 +327,8 @@ export default function TicketEditor() {
               </button>
               <button
                 type="button"
-                className={`square-tool-btn ${selectedPattern === 3 ? 'active' : ''}`}
-                onClick={() => setSelectedPattern(3)}
+                className={`square-tool-btn ${selectedPattern === 'solid' ? 'active' : ''}`}
+                onClick={() => setSelectedPattern('solid')}
                 aria-label="Без узора"
               />
             </div>
