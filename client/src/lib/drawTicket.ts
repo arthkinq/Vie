@@ -1,3 +1,5 @@
+import { DEFAULT_TICKET_STYLE, type TicketShapeId, type TicketStyle } from './ticketStyle'
+
 export interface TicketDrawData {
   title: string
   year?: number
@@ -8,6 +10,7 @@ export interface TicketDrawData {
   dateTime?: string
   seat?: string
   review?: string
+  style?: Partial<TicketStyle>
 }
 
 export const TICKET_WIDTH = 863
@@ -25,6 +28,8 @@ const HEADING_FONT = '"Sofia Sans Extra Condensed", "Oswald", sans-serif'
 const TEAR_X = 618 // центр промежутка между рамками
 const NOTCH_RADIUS = 18
 const CORNER_RADIUS = 32
+const CONCAVE_RADIUS = 36
+const SCALLOP_COUNT = 18
 const FRAME_RADIUS = 30
 const FRAME_PADDING = 30
 const FRAME_GAP = 74
@@ -62,8 +67,21 @@ function drawRoundedRectPath(
   ctx.closePath()
 }
 
+interface ShapeSpec {
+  corner: 'sharp' | 'round' | 'concave'
+  ribbed: boolean // волна по левому и правому краю
+  notches: boolean // круглые вырезы на линии отрыва
+}
+
+const SHAPE_SPECS: Record<TicketShapeId, ShapeSpec> = {
+  rect: { corner: 'sharp', ribbed: false, notches: false },
+  rounded: { corner: 'round', ribbed: false, notches: true },
+  'ribbed-notched': { corner: 'concave', ribbed: true, notches: true },
+  ribbed: { corner: 'concave', ribbed: true, notches: false },
+}
+
 /**
- * Внешний контур билета со скруглениями и круглыми вырезами на линии отрыва
+ * Внешний контур билета
  */
 function drawTicketOuterShape(
   ctx: CanvasRenderingContext2D,
@@ -71,22 +89,69 @@ function drawTicketOuterShape(
   height: number,
   tearX: number,
   notchRadius: number,
-  cornerRadius: number,
+  shape: TicketShapeId,
 ) {
+  const { corner, ribbed, notches } = SHAPE_SPECS[shape]
+  const k = corner === 'sharp' ? 0 : corner === 'round' ? CORNER_RADIUS : CONCAVE_RADIUS
+  const concave = corner === 'concave'
+  const PI = Math.PI
+
+  // Рёбра на боковой стороне: полукруги, направленные внутрь
+  const scallops = (side: 'right' | 'left', from: number, to: number) => {
+    const step = (to - from) / SCALLOP_COUNT
+    const r = Math.abs(step) / 2
+    for (let i = 0; i < SCALLOP_COUNT; i += 1) {
+      const yMid = from + step * (i + 0.5)
+      if (side === 'right') ctx.arc(width, yMid, r, -PI / 2, PI / 2, true)
+      else ctx.arc(0, yMid, r, PI / 2, -PI / 2, true)
+    }
+  }
+
   ctx.beginPath()
-  ctx.moveTo(cornerRadius, 0)
-  ctx.lineTo(tearX - notchRadius, 0)
-  ctx.arc(tearX, 0, notchRadius, Math.PI, 0, true)
-  ctx.lineTo(width - cornerRadius, 0)
-  ctx.arc(width - cornerRadius, cornerRadius, cornerRadius, -Math.PI / 2, 0)
-  ctx.lineTo(width, height - cornerRadius)
-  ctx.arc(width - cornerRadius, height - cornerRadius, cornerRadius, 0, Math.PI / 2)
-  ctx.lineTo(tearX + notchRadius, height)
-  ctx.arc(tearX, height, notchRadius, 0, Math.PI, true)
-  ctx.lineTo(cornerRadius, height)
-  ctx.arc(cornerRadius, height - cornerRadius, cornerRadius, Math.PI / 2, Math.PI)
-  ctx.lineTo(0, cornerRadius)
-  ctx.arc(cornerRadius, cornerRadius, cornerRadius, Math.PI, -Math.PI / 2)
+  ctx.moveTo(k, 0)
+
+  // верх
+  if (notches) {
+    ctx.lineTo(tearX - notchRadius, 0)
+    ctx.arc(tearX, 0, notchRadius, PI, 0, true)
+  }
+  ctx.lineTo(width - k, 0)
+
+  // правый верхний угол
+  if (corner === 'sharp') ctx.lineTo(width, 0)
+  else if (concave) ctx.arc(width, 0, k, PI, PI / 2, true)
+  else ctx.arc(width - k, k, k, -PI / 2, 0)
+
+  // правая сторона
+  if (ribbed) scallops('right', k, height - k)
+  else ctx.lineTo(width, height - k)
+
+  // правый нижний угол
+  if (corner === 'sharp') ctx.lineTo(width, height)
+  else if (concave) ctx.arc(width, height, k, -PI / 2, -PI, true)
+  else ctx.arc(width - k, height - k, k, 0, PI / 2)
+
+  // низ
+  if (notches) {
+    ctx.lineTo(tearX + notchRadius, height)
+    ctx.arc(tearX, height, notchRadius, 0, PI, true)
+  }
+  ctx.lineTo(k, height)
+
+  // левый нижний угол
+  if (corner === 'sharp') ctx.lineTo(0, height)
+  else if (concave) ctx.arc(0, height, k, 0, -PI / 2, true)
+  else ctx.arc(k, height - k, k, PI / 2, PI)
+
+  // левая сторона
+  if (ribbed) scallops('left', height - k, k)
+  else ctx.lineTo(0, k)
+
+  // левый верхний угол
+  if (corner === 'sharp') ctx.lineTo(0, 0)
+  else if (concave) ctx.arc(0, 0, k, PI / 2, 0, true)
+  else ctx.arc(k, k, k, PI, -PI / 2)
+
   ctx.closePath()
 }
 
@@ -114,7 +179,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 }
 
 /**
- * Обрезает текст
+ * Обрезает текст многоточием, если он не помещается в maxWidth
  */
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   if (maxWidth <= 0) return ''
@@ -128,7 +193,8 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number):
 }
 
 /**
- * Поле с подписью.
+ * Поле с подписью. Подпись стоит вплотную над блоком (без зазора).
+ * y — верхняя граница блока значения.
  */
 function drawField(
   ctx: CanvasRenderingContext2D,
@@ -141,7 +207,7 @@ function drawField(
   isMultiline = false,
 ) {
   // 1. Подпись
-  ctx.fillStyle = COLOR_GREEN
+  ctx.fillStyle = COLOR_RED
   ctx.font = `400 17px ${BODY_FONT}`
   ctx.textAlign = 'left'
   ctx.fillText(label, x, y - 4)
@@ -173,7 +239,7 @@ function drawField(
 }
 
 /**
- * Строка год - жанры - возраст
+ * Строка «год жанры возраст» с круглыми точками 8x8
  */
 function drawMetaLine(
   ctx: CanvasRenderingContext2D,
@@ -226,14 +292,16 @@ export function drawTicket(
   width = TICKET_WIDTH,
   height = TICKET_HEIGHT,
 ) {
+  const style: TicketStyle = { ...DEFAULT_TICKET_STYLE, ...data.style }
+
   ctx.clearRect(0, 0, width, height)
 
-  // Фон билета
-  drawTicketOuterShape(ctx, width, height, TEAR_X, NOTCH_RADIUS, CORNER_RADIUS)
+  // 1. Фон билета (форма с круглыми вырезами на линии отрыва)
+  drawTicketOuterShape(ctx, width, height, TEAR_X, NOTCH_RADIUS, style.shape)
   ctx.fillStyle = COLOR_BG
   ctx.fill()
 
-  // Внутренние красные рамки
+  // 2. Внутренние красные рамки (радиус 30, отступ 30, между рамками 74)
   ctx.strokeStyle = COLOR_RED
   ctx.lineWidth = 3
   drawRoundedRectPath(ctx, LEFT_FRAME_X, FRAME_TOP, LEFT_FRAME_W, FRAME_HEIGHT, FRAME_RADIUS)
@@ -241,7 +309,7 @@ export function drawTicket(
   drawRoundedRectPath(ctx, RIGHT_FRAME_X, FRAME_TOP, RIGHT_FRAME_W, FRAME_HEIGHT, FRAME_RADIUS)
   ctx.stroke()
 
-  // Заголовок фильма
+  // 3. Заголовок фильма (обрезается многоточием, если не помещается)
   const contentX = LEFT_FRAME_X + CONTENT_INSET
   const contentW = LEFT_FRAME_W - CONTENT_INSET * 2
 
@@ -251,13 +319,14 @@ export function drawTicket(
   const titleText = fitText(ctx, (data.title || 'INTERSTELLAR').toUpperCase(), contentW)
   ctx.fillText(titleText, contentX, HEADLINE_BASELINE)
 
-  // Мета-данные
+  // 4. Мета-данные
   const genresStr = data.genres && data.genres.length > 0 ? data.genres.join(', ') : 'Приключения'
   const yearStr = data.year ? `${data.year}` : '2024'
   const ageStr = data.ageRating ?? '12+'
   drawMetaLine(ctx, contentX, HEADLINE_BASELINE + 28, contentW, yearStr, genresStr, ageStr)
 
-  // Поля данных слева.
+  // 5. Поля данных слева. Верх блока = базовая линия подписи + 4.
+  //    Шаг между рядами 68: подпись (20) + блок (28) + расстояние до следующей подписи (20)
   const row1Y = 156
   const row2Y = row1Y + 68
   const row3Y = row2Y + 68
@@ -273,7 +342,7 @@ export function drawTicket(
   const seatVal = data.seat ?? '22 ряд 55 место'
   drawField(ctx, contentX, row3Y, 200, 28, 'Место', seatVal)
 
-  // Поле отзыва
+  // 6. Поле отзыва: зазор до блока «Место» 38, правый отступ как у остального содержимого
   const reviewX = contentX + 200 + 38
   const reviewW = LEFT_FRAME_X + LEFT_FRAME_W - CONTENT_INSET - reviewX
   const defaultReview =
@@ -283,7 +352,7 @@ export function drawTicket(
       'Рекомендуется к просмотру всем ценителям классики.'
   drawField(ctx, reviewX, row1Y, reviewW, 173, 'Отзыв', defaultReview, true)
 
-  // Корешок
+  // 7. Корешок
   const stubCenterX = RIGHT_FRAME_X + RIGHT_FRAME_W / 2
   ctx.textAlign = 'center'
 
@@ -300,7 +369,7 @@ export function drawTicket(
   ctx.font = `400 17px ${BODY_FONT}`
   ctx.fillText('itmo.vie.ru', stubCenterX, row1Y - 4)
 
-  // Плейсхолдер QR
+  // Плейсхолдер QR: верх на одной высоте с началом блока отзыва
   const qrBoxSize = 104
   const qrX = stubCenterX - qrBoxSize / 2
   ctx.fillStyle = '#FFFFFF'

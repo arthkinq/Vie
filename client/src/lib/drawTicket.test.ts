@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH, type TicketDrawData } from './drawTicket'
+import { TICKET_SHAPES, type TicketShapeId } from './ticketStyle'
 
 function createMockContext(measureTextWidth?: (text: string) => number) {
   const calls = {
@@ -180,8 +181,40 @@ describe('drawTicket', () => {
       .filter((item) => item.text.startsWith('Строка'))
       .map((item) => item.text)
 
-    // Should stop before reaching line 30
     expect(renderedLines.length).toBeLessThan(30)
     expect(renderedLines.length).toBeGreaterThan(0)
+  })
+})
+
+describe('drawTicket shapes', () => {
+  const arcCount = (shape?: TicketShapeId) => {
+    const { ctx } = createMockContext()
+    drawTicket(ctx, { title: 'Тест', style: shape ? { shape } : undefined })
+    return vi.mocked(ctx.arc).mock.calls.length
+  }
+
+  it('renders every shape without throwing', () => {
+    for (const shape of TICKET_SHAPES) {
+      const { ctx } = createMockContext()
+      expect(() => drawTicket(ctx, { title: 'Тест', style: { shape } })).not.toThrow()
+    }
+  })
+
+  it('rect shape has no corner or notch arcs in the outer contour', () => {
+    for (const shape of TICKET_SHAPES.filter((s) => s !== 'rect')) {
+      expect(arcCount('rect')).toBeLessThan(arcCount(shape))
+    }
+  })
+
+  it('ribbed shapes draw more arcs than rounded one', () => {
+    expect(arcCount('ribbed')).toBeGreaterThan(arcCount('rounded'))
+  })
+
+  it('notches add arcs to the ribbed shape', () => {
+    expect(arcCount('ribbed-notched')).toBeGreaterThan(arcCount('ribbed'))
+  })
+
+  it('uses the default shape when style is omitted', () => {
+    expect(arcCount()).toBe(arcCount('rounded'))
   })
 })
