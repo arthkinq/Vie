@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Route, Routes } from 'react-router'
-import { getRatings } from './api'
+import { getBookmarks, getRatings } from './api'
+import { setBookmarks } from './store/bookmarksSlice'
 import Header from './components/Header'
 import About from './pages/About'
 import Film from './pages/Film'
@@ -27,8 +28,49 @@ export default function App() {
   }, [status, dispatch])
 
   useEffect(() => {
-    if (token) {
-      getRatings(token).then((items) => dispatch(setRatings(items)))
+    if (!token) {
+      return
+    }
+
+    let active = true
+
+    getRatings(token)
+      .then((items) => {
+        if (active) {
+          dispatch(setRatings(items))
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          console.error('Не удалось загрузить оценки', error)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [token, dispatch])
+  useEffect(() => {
+    if (!token) {
+      return
+    }
+
+    let active = true
+
+    getBookmarks(token)
+      .then((items) => {
+        if (active) {
+          dispatch(setBookmarks(items))
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          console.error('Не удалось загрузить закладки', error)
+        }
+      })
+
+    return () => {
+      active = false
     }
   }, [token, dispatch])
 

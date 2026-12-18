@@ -7,7 +7,10 @@ export const app = express()
 const port = Number(process.env.PORT) || 3000
 
 app.use(express.json())
-app.use('/api/posters', express.static(join(import.meta.dirname, '../data/posters')))
+app.use(
+  '/api/posters',
+  express.static(join(import.meta.dirname, '../data/posters'), { maxAge: '7d' }),
+)
 
 app.get('/api/movies', (_req, res) => {
   const rows = db.prepare('SELECT * FROM movies').all() as MovieRow[]
@@ -91,6 +94,33 @@ app.put('/api/ratings/:movieId', requireAuth, (req, res) => {
 
 app.delete('/api/ratings/:movieId', requireAuth, (req, res) => {
   db.prepare('DELETE FROM ratings WHERE user_id = ? AND movie_id = ?').run(
+    res.locals.userId,
+    Number(req.params.movieId),
+  )
+  res.status(204).end()
+})
+app.get('/api/bookmarks', requireAuth, (_req, res) => {
+  const bookmarks = db
+    .prepare('SELECT movie_id AS movieId FROM bookmarks WHERE user_id = ?')
+    .all(res.locals.userId) as { movieId: number }[]
+  res.json(bookmarks.map((b) => b.movieId))
+})
+
+app.put('/api/bookmarks/:movieId', requireAuth, (req, res) => {
+  const movieId = Number(req.params.movieId)
+  if (!db.prepare('SELECT id FROM movies WHERE id = ?').get(movieId)) {
+    res.status(404).json({ error: 'Фильм не найден' })
+    return
+  }
+  db.prepare('INSERT OR REPLACE INTO bookmarks VALUES (?, ?)').run(
+    res.locals.userId,
+    movieId,
+  )
+  res.status(204).end()
+})
+
+app.delete('/api/bookmarks/:movieId', requireAuth, (req, res) => {
+  db.prepare('DELETE FROM bookmarks WHERE user_id = ? AND movie_id = ?').run(
     res.locals.userId,
     Number(req.params.movieId),
   )

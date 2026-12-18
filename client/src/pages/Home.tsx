@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Spin } from 'antd'
 import FilmRow from '../components/FilmRow'
 import { useAppSelector } from '../store'
@@ -64,17 +64,25 @@ export default function Home() {
   const { items, status } = useAppSelector((state) => state.movies)
   const ratings = useAppSelector((state) => state.ratings)
   const [recommendedIds, setRecommendedIds] = useState<number[]>([])
+  const workerRef = useRef<Worker | null>(null)
+
+  useEffect(() => {
+    const worker = new Worker(new URL('../recommend.worker.ts', import.meta.url), {
+      type: 'module',
+    })
+    worker.onmessage = (event: MessageEvent<number[]>) => setRecommendedIds(event.data)
+    workerRef.current = worker
+    return () => {
+      worker.terminate()
+      workerRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     if (items.length === 0 || Object.keys(ratings).length === 0) {
       return
     }
-    const worker = new Worker(new URL('../recommend.worker.ts', import.meta.url), {
-      type: 'module',
-    })
-    worker.onmessage = (event: MessageEvent<number[]>) => setRecommendedIds(event.data)
-    worker.postMessage({ movies: items, ratings })
-    return () => worker.terminate()
+    workerRef.current?.postMessage({ movies: items, ratings })
   }, [items, ratings])
 
   if (status === 'failed') {
