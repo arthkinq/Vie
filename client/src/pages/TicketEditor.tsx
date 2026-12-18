@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Spin } from 'antd'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH } from '../lib/drawTicket'
+import { DEFAULT_TICKET_STYLE, type TicketShapeId } from '../lib/ticketStyle'
 import { useAppSelector } from '../store'
 import './TicketEditor.css'
 
@@ -13,7 +14,7 @@ type CornerMode = 'sharp' | 'concave' | 'round'
 interface ShapeOptions {
   corners: CornerMode
   cornerSize?: number
-  scallops?: 'horizontal' | 'vertical'
+  scallops?: 'horizontal' | 'vertical' 
   scallopCount?: number
   notches?: 'sides' | 'topBottom'
   notchRadius?: number
@@ -98,39 +99,42 @@ function ticketShapePath(
 const SHAPE_PATH_W = SHAPE_W - 2
 const SHAPE_PATH_H = SHAPE_H - 2
 
-const SHAPES: { title: string; path: string }[] = [
+const SHAPES: { id: TicketShapeId; title: string; path: string }[] = [
   {
+    id: 'rect',
     title: 'Прямоугольный билет',
     path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, { corners: 'sharp' }),
   },
   {
-    title: 'Билет с вырезами по бокам',
-    path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
-      corners: 'concave',
-      cornerSize: 6,
-      scallops: 'horizontal',
-      notches: 'sides',
-    }),
-  },
-  {
-    title: 'Билет с вогнутыми углами',
-    path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
-      corners: 'concave',
-      cornerSize: 6,
-      scallops: 'horizontal',
-    }),
-  },
-  {
-    title: 'Скруглённый билет с вырезами по бокам',
+    id: 'rounded',
+    title: 'Закруглённый билет с выемками',
     path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
       corners: 'round',
       cornerSize: 3,
       notches: 'sides',
     }),
   },
+  {
+    id: 'ribbed-notched',
+    title: 'Ребристый билет с выемками',
+    path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
+      corners: 'concave',
+      cornerSize: 6,
+      scallops: 'horizontal',
+      notches: 'sides',
+    }),
+  },
+  {
+    id: 'ribbed',
+    title: 'Ребристый билет без выемок',
+    path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
+      corners: 'concave',
+      cornerSize: 6,
+      scallops: 'horizontal',
+    }),
+  },
 ]
 
-// Кнопка Скачать
 const DOWNLOAD_W = 133
 const DOWNLOAD_H = 45
 const DOWNLOAD_PATH = ticketShapePath(DOWNLOAD_W - 2, DOWNLOAD_H - 2, {
@@ -148,7 +152,7 @@ export default function TicketEditor() {
   const { items, status } = useAppSelector((state) => state.movies)
   const ratings = useAppSelector((state) => state.ratings)
 
-  const [selectedShape, setSelectedShape] = useState<number>(0)
+  const [selectedShape, setSelectedShape] = useState<TicketShapeId>(DEFAULT_TICKET_STYLE.shape)
   const [selectedPattern, setSelectedPattern] = useState<number>(0)
   const [selectedColor, setSelectedColor] = useState<number>(0)
   const [selectedFont, setSelectedFont] = useState<number>(0)
@@ -170,12 +174,13 @@ export default function TicketEditor() {
         year: movie.year,
         genres: movie.genres,
         rating: userRating ?? movie.rating,
+        style: { shape: selectedShape },
       })
     }
 
     render()
     document.fonts?.ready.then(render)
-  }, [movie, userRating])
+  }, [movie, userRating, selectedShape])
 
   const handleDownload = () => {
     const canvas = canvasRef.current
@@ -226,12 +231,12 @@ export default function TicketEditor() {
           <div className="customizer-section">
             <h4 className="customizer-title">Форма</h4>
             <div className="customizer-row shapes-row">
-              {SHAPES.map((shape, index) => (
+              {SHAPES.map((shape) => (
                 <button
-                  key={shape.title}
+                  key={shape.id}
                   type="button"
-                  className={`shape-btn ${selectedShape === index ? 'active' : ''}`}
-                  onClick={() => setSelectedShape(index)}
+                  className={`shape-btn ${selectedShape === shape.id ? 'active' : ''}`}
+                  onClick={() => setSelectedShape(shape.id)}
                   title={shape.title}
                 >
                   <svg viewBox={`0 0 ${SHAPE_W} ${SHAPE_H}`} className="shape-svg">
@@ -260,6 +265,7 @@ export default function TicketEditor() {
                 className={`square-tool-btn ${selectedPattern === 1 ? 'active' : ''}`}
                 onClick={() => setSelectedPattern(1)}
               >
+                {/* Штриховка на всю область кнопки (с отступом 3px от краёв) */}
                 <svg viewBox="0 0 42 45" preserveAspectRatio="none" className="pattern-svg">
                   <defs>
                     <pattern
@@ -357,7 +363,7 @@ export default function TicketEditor() {
                 className={`square-tool-btn font-btn font-style-1 ${selectedFont === 0 ? 'active' : ''}`}
                 onClick={() => setSelectedFont(0)}
               >
-                A
+                Å
               </button>
               <button
                 type="button"
@@ -396,8 +402,9 @@ export default function TicketEditor() {
           </div>
 
           <div className="ticket-editor-actions">
+            {/* Стили кнопки из Ant Design будут настраиваться отдельно */}
             <Button type="primary" size="large" disabled>
-              Опубликовать
+              ОПУБЛИКОВАТЬ
             </Button>
 
             <button
@@ -406,14 +413,19 @@ export default function TicketEditor() {
               className="ticket-btn-download"
               title="Скачать билет"
             >
-              <svg className="ticket-btn-download-svg" viewBox={`0 0 ${DOWNLOAD_W} ${DOWNLOAD_H}`}>
+              <svg
+                className="ticket-btn-download-svg"
+                viewBox={`0 0 ${DOWNLOAD_W} ${DOWNLOAD_H}`}
+              >
                 <path
                   d={DOWNLOAD_PATH}
                   transform="translate(1 1)"
-                  className="ticket-btn-download-path"
+                  fill="#FFFBAA"
+                  stroke="#920003"
+                  strokeWidth="1.5"
                 />
               </svg>
-              <span className="ticket-btn-download-label">Скачать</span>
+              <span className="ticket-btn-download-label">СКАЧАТЬ</span>
             </button>
           </div>
         </section>
