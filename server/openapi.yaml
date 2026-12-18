@@ -1,0 +1,442 @@
+openapi: 3.0.3
+info:
+  title: Vie API
+  version: 1.0.0
+  description: REST API для веб-приложения Vie (каталог фильмов, оценки, отзывы, закладки и билеты)
+
+servers:
+  - url: /api
+
+paths:
+  /movies:
+    get:
+      summary: Получить список всех фильмов
+      responses:
+        '200':
+          description: Список фильмов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movie'
+
+  /movies/{id}:
+    get:
+      summary: Получить фильм по id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Данные фильма
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        '404':
+          description: Фильм не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /movies/{id}/reviews:
+    get:
+      summary: Получить публичные отзывы к фильму
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Список отзывов зрителей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MovieReview'
+        '404':
+          description: Фильм не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/register:
+    post:
+      summary: Регистрация нового пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, mail, password]
+              properties:
+                username:
+                  type: string
+                mail:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '201':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Невалидные данные или логин/почта заняты
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/login:
+    post:
+      summary: Вход по логину или почте
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Успешный вход
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Неверный логин или пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /ratings:
+    get:
+      summary: Получить оценки и отзывы текущего пользователя
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список оценок
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rating'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /ratings/{movieId}:
+    put:
+      summary: Сохранить или обновить оценку и отзыв к фильму
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: movieId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                review:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Оценка сохранена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rating'
+        '400':
+          description: Некорректная оценка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Фильм не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Удалить оценку фильма
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: movieId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Оценка удалена
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /bookmarks:
+    get:
+      summary: Получить список id фильмов в закладках
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Массив id фильмов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /bookmarks/{movieId}:
+    put:
+      summary: Добавить фильм в закладки
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: movieId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Закладка добавлена
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Фильм не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Удалить фильм из закладок
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: movieId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Закладка удалена
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /tickets:
+    get:
+      summary: Получить сохраненные билеты текущего пользователя
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список билетов (новые сначала)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Сохранить новый билет пользователя
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [movieId, image]
+              properties:
+                movieId:
+                  type: integer
+                image:
+                  type: string
+                  description: Картинка билета в формате data URL (data:image/...)
+      responses:
+        '201':
+          description: Билет сохранен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          description: Невалидные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Фильм не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '507':
+          description: Превышен лимит хранилища билетов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /tickets/{id}:
+    delete:
+      summary: Удалить билет текущего пользователя
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Билет удален
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Unauthorized:
+      description: Требуется авторизация
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Movie:
+      type: object
+      required: [id, title, year, genres, countries, director, rating, description]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        year:
+          type: integer
+        genres:
+          type: array
+          items:
+            type: string
+        countries:
+          type: array
+          items:
+            type: string
+        director:
+          type: string
+        rating:
+          type: number
+        description:
+          type: string
+        poster:
+          type: string
+
+    MovieReview:
+      type: object
+      required: [username, value, review]
+      properties:
+        username:
+          type: string
+        value:
+          type: integer
+        review:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, username]
+      properties:
+        token:
+          type: string
+        username:
+          type: string
+
+    Rating:
+      type: object
+      required: [movieId, value, review]
+      properties:
+        movieId:
+          type: integer
+        value:
+          type: integer
+          minimum: 1
+          maximum: 10
+        review:
+          type: string
+          nullable: true
+
+    Ticket:
+      type: object
+      required: [id, movieId, image, createdAt]
+      properties:
+        id:
+          type: integer
+        movieId:
+          type: integer
+        image:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

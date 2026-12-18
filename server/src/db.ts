@@ -61,6 +61,14 @@ db.exec(`
     movie_id INTEGER NOT NULL REFERENCES movies (id),
     PRIMARY KEY (user_id, movie_id)
   );
+
+  CREATE TABLE IF NOT EXISTS tickets (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id),
+    movie_id INTEGER NOT NULL REFERENCES movies (id),
+    image TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
 `)
 
 const saveMovie = db.prepare('INSERT OR REPLACE INTO movies VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')

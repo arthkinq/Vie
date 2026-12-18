@@ -21,6 +21,19 @@ export type Rating = {
   review: string | null
 }
 
+export type MovieReview = {
+  username: string
+  value: number
+  review: string
+}
+
+export type Ticket = {
+  id: number
+  movieId: number
+  image: string
+  createdAt: string
+}
+
 async function checkError(response: Response) {
   if (!response.ok) {
     const data = await response.json()
@@ -113,4 +126,39 @@ export async function getBookmarks(token: string): Promise<number[]> {
   })
   await checkError(response)
   return response.json()
+}
+
+export async function getMovieReviews(movieId: number): Promise<MovieReview[]> {
+  const response = await fetch(`/api/movies/${movieId}/reviews`)
+  await checkError(response)
+  return response.json()
+}
+
+export async function getTickets(token: string): Promise<Ticket[]> {
+  const response = await fetch('/api/tickets', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  await checkError(response)
+  return response.json()
+}
+
+export async function saveTicket(token: string, movieId: number, image: string): Promise<Ticket> {
+  const response = await fetch('/api/tickets', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ movieId, image }),
+  })
+  await checkError(response)
+  return response.json()
+}
+
+export async function deleteTicket(token: string, id: number) {
+  const response = await fetch(`/api/tickets/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  await checkError(response)
 }
