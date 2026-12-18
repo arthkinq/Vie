@@ -2,9 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Spin } from 'antd'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH } from '../lib/drawTicket'
+import { loadTicketFonts } from '../lib/ticketFonts'
+import { loadTicketStyle, saveTicketStyle } from '../lib/ticketStyleStorage'
+import {
+  TICKET_PALETTE_IDS,
+  TICKET_PALETTES,
+  type TicketFontId,
+  type TicketPaletteId,
+  type TicketPatternId,
+  type TicketShapeId,
+} from '../lib/ticketStyle'
 import { useAppSelector } from '../store'
 import './TicketEditor.css'
 
+// Кнопки формы: 36x78, обводка 2px (рисуем внутри с отступом 1px)
 const SHAPE_W = 36
 const SHAPE_H = 78
 
@@ -98,34 +109,38 @@ function ticketShapePath(
 const SHAPE_PATH_W = SHAPE_W - 2
 const SHAPE_PATH_H = SHAPE_H - 2
 
-const SHAPES: { title: string; path: string }[] = [
+const SHAPES: { id: TicketShapeId; title: string; path: string }[] = [
   {
+    id: 'rect',
     title: 'Прямоугольный билет',
     path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, { corners: 'sharp' }),
   },
   {
-    title: 'Билет с вырезами по бокам',
-    path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
-      corners: 'concave',
-      cornerSize: 6,
-      scallops: 'horizontal',
-      notches: 'sides',
-    }),
-  },
-  {
-    title: 'Билет с вогнутыми углами',
-    path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
-      corners: 'concave',
-      cornerSize: 6,
-      scallops: 'horizontal',
-    }),
-  },
-  {
-    title: 'Скруглённый билет с вырезами по бокам',
+    id: 'rounded',
+    title: 'Закруглённый билет с выемками',
     path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
       corners: 'round',
       cornerSize: 3,
       notches: 'sides',
+    }),
+  },
+  {
+    id: 'ribbed-notched',
+    title: 'Ребристый билет с выемками',
+    path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
+      corners: 'concave',
+      cornerSize: 6,
+      scallops: 'horizontal',
+      notches: 'sides',
+    }),
+  },
+  {
+    id: 'ribbed',
+    title: 'Ребристый билет без выемок',
+    path: ticketShapePath(SHAPE_PATH_W, SHAPE_PATH_H, {
+      corners: 'concave',
+      cornerSize: 6,
+      scallops: 'horizontal',
     }),
   },
 ]
@@ -141,6 +156,14 @@ const DOWNLOAD_PATH = ticketShapePath(DOWNLOAD_W - 2, DOWNLOAD_H - 2, {
   notchRadius: 4,
 })
 
+// Кнопки шрифта: порядок и классы соответствуют TICKET_FONT_IDS и .font-style-N в CSS
+const FONT_BUTTONS: { id: TicketFontId; className: string; glyph: string; title: string }[] = [
+  { id: 'pixelify', className: 'font-style-1', glyph: 'Å', title: 'Pixelify Sans' },
+  { id: 'oswald', className: 'font-style-2', glyph: 'A', title: 'Oswald' },
+  { id: 'sofia', className: 'font-style-3', glyph: 'A', title: 'Sofia Sans Extra Condensed' },
+  { id: 'oi', className: 'font-style-4', glyph: 'A', title: 'Oi' },
+]
+
 export default function TicketEditor() {
   const { id } = useParams<{ id: string }>()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -148,10 +171,21 @@ export default function TicketEditor() {
   const { items, status } = useAppSelector((state) => state.movies)
   const ratings = useAppSelector((state) => state.ratings)
 
-  const [selectedShape, setSelectedShape] = useState<number>(0)
-  const [selectedPattern, setSelectedPattern] = useState<number>(0)
-  const [selectedColor, setSelectedColor] = useState<number>(0)
-  const [selectedFont, setSelectedFont] = useState<number>(0)
+  // Выбор стиля запоминается в localStorage и читается один раз при открытии страницы
+  const [initialStyle] = useState(loadTicketStyle)
+  const [selectedShape, setSelectedShape] = useState<TicketShapeId>(initialStyle.shape)
+  const [selectedPattern, setSelectedPattern] = useState<TicketPatternId>(initialStyle.pattern)
+  const [selectedPalette, setSelectedPalette] = useState<TicketPaletteId>(initialStyle.palette)
+  const [selectedFont, setSelectedFont] = useState<TicketFontId>(initialStyle.font)
+
+  useEffect(() => {
+    saveTicketStyle({
+      shape: selectedShape,
+      palette: selectedPalette,
+      font: selectedFont,
+      pattern: selectedPattern,
+    })
+  }, [selectedShape, selectedPalette, selectedFont, selectedPattern])
 
   const movieId = id ? Number(id) : NaN
   const movie = items.find((m) => m.id === movieId)
@@ -170,12 +204,25 @@ export default function TicketEditor() {
         year: movie.year,
         genres: movie.genres,
         rating: userRating ?? movie.rating,
+        style: {
+          shape: selectedShape,
+          palette: selectedPalette,
+          font: selectedFont,
+          pattern: selectedPattern,
+        },
       })
     }
 
     render()
-    document.fonts?.ready.then(render)
-  }, [movie, userRating])
+    let cancelled = false
+    loadTicketFonts(selectedFont, movie.title).then(() => {
+      if (!cancelled) render()
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [movie, userRating, selectedShape, selectedPalette, selectedFont, selectedPattern])
 
   const handleDownload = () => {
     const canvas = canvasRef.current
@@ -226,12 +273,12 @@ export default function TicketEditor() {
           <div className="customizer-section">
             <h4 className="customizer-title">Форма</h4>
             <div className="customizer-row shapes-row">
-              {SHAPES.map((shape, index) => (
+              {SHAPES.map((shape) => (
                 <button
-                  key={shape.title}
+                  key={shape.id}
                   type="button"
-                  className={`shape-btn ${selectedShape === index ? 'active' : ''}`}
-                  onClick={() => setSelectedShape(index)}
+                  className={`shape-btn ${selectedShape === shape.id ? 'active' : ''}`}
+                  onClick={() => setSelectedShape(shape.id)}
                   title={shape.title}
                 >
                   <svg viewBox={`0 0 ${SHAPE_W} ${SHAPE_H}`} className="shape-svg">
@@ -248,8 +295,8 @@ export default function TicketEditor() {
             <div className="customizer-row">
               <button
                 type="button"
-                className={`square-tool-btn ${selectedPattern === 0 ? 'active' : ''}`}
-                onClick={() => setSelectedPattern(0)}
+                className={`square-tool-btn ${selectedPattern === 'stars' ? 'active' : ''}`}
+                onClick={() => setSelectedPattern('stars')}
               >
                 <svg viewBox="0 0 24 24" className="pattern-svg">
                   <polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9" />
@@ -257,9 +304,10 @@ export default function TicketEditor() {
               </button>
               <button
                 type="button"
-                className={`square-tool-btn ${selectedPattern === 1 ? 'active' : ''}`}
-                onClick={() => setSelectedPattern(1)}
+                className={`square-tool-btn ${selectedPattern === 'stripes' ? 'active' : ''}`}
+                onClick={() => setSelectedPattern('stripes')}
               >
+                {/* Штриховка на всю область кнопки (с отступом 3px от краёв) */}
                 <svg viewBox="0 0 42 45" preserveAspectRatio="none" className="pattern-svg">
                   <defs>
                     <pattern
@@ -277,8 +325,8 @@ export default function TicketEditor() {
               </button>
               <button
                 type="button"
-                className={`square-tool-btn ${selectedPattern === 2 ? 'active' : ''}`}
-                onClick={() => setSelectedPattern(2)}
+                className={`square-tool-btn ${selectedPattern === 'triangles' ? 'active' : ''}`}
+                onClick={() => setSelectedPattern('triangles')}
               >
                 <svg viewBox="0 0 24 24" className="pattern-svg">
                   <polygon points="12,3 22,21 2,21" />
@@ -286,8 +334,8 @@ export default function TicketEditor() {
               </button>
               <button
                 type="button"
-                className={`square-tool-btn ${selectedPattern === 3 ? 'active' : ''}`}
-                onClick={() => setSelectedPattern(3)}
+                className={`square-tool-btn ${selectedPattern === 'solid' ? 'active' : ''}`}
+                onClick={() => setSelectedPattern('solid')}
                 aria-label="Без узора"
               />
             </div>
@@ -297,54 +345,25 @@ export default function TicketEditor() {
           <div className="customizer-section">
             <h4 className="customizer-title">Цвет</h4>
             <div className="customizer-row">
-              <button
-                type="button"
-                className={`square-tool-btn palette-btn ${selectedColor === 0 ? 'active' : ''}`}
-                onClick={() => setSelectedColor(0)}
-              >
-                <div className="palette-grid">
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                  <span style={{ backgroundColor: '#920003' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                </div>
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn palette-btn ${selectedColor === 1 ? 'active' : ''}`}
-                onClick={() => setSelectedColor(1)}
-              >
-                <div className="palette-grid">
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                  <span style={{ backgroundColor: '#920003' }} />
-                </div>
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn palette-btn ${selectedColor === 2 ? 'active' : ''}`}
-                onClick={() => setSelectedColor(2)}
-              >
-                <div className="palette-grid">
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                  <span style={{ backgroundColor: '#920003' }} />
-                  <span style={{ backgroundColor: '#920003' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                </div>
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn palette-btn ${selectedColor === 3 ? 'active' : ''}`}
-                onClick={() => setSelectedColor(3)}
-              >
-                <div className="palette-grid">
-                  <span style={{ backgroundColor: '#920003' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                </div>
-              </button>
+              {TICKET_PALETTE_IDS.map((paletteId) => {
+                const palette = TICKET_PALETTES[paletteId]
+                return (
+                  <button
+                    key={paletteId}
+                    type="button"
+                    className={`square-tool-btn palette-btn ${selectedPalette === paletteId ? 'active' : ''}`}
+                    onClick={() => setSelectedPalette(paletteId)}
+                  >
+                    {/* Квадранты: фон / заголовки / подзаголовки / рамка */}
+                    <div className="palette-grid">
+                      <span style={{ backgroundColor: palette.background }} />
+                      <span style={{ backgroundColor: palette.heading }} />
+                      <span style={{ backgroundColor: palette.subtitle }} />
+                      <span style={{ backgroundColor: palette.frame }} />
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -352,34 +371,17 @@ export default function TicketEditor() {
           <div className="customizer-section">
             <h4 className="customizer-title">Шрифт</h4>
             <div className="customizer-row">
-              <button
-                type="button"
-                className={`square-tool-btn font-btn font-style-1 ${selectedFont === 0 ? 'active' : ''}`}
-                onClick={() => setSelectedFont(0)}
-              >
-                A
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn font-btn font-style-2 ${selectedFont === 1 ? 'active' : ''}`}
-                onClick={() => setSelectedFont(1)}
-              >
-                A
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn font-btn font-style-3 ${selectedFont === 2 ? 'active' : ''}`}
-                onClick={() => setSelectedFont(2)}
-              >
-                A
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn font-btn font-style-4 ${selectedFont === 3 ? 'active' : ''}`}
-                onClick={() => setSelectedFont(3)}
-              >
-                A
-              </button>
+              {FONT_BUTTONS.map((font) => (
+                <button
+                  key={font.id}
+                  type="button"
+                  className={`square-tool-btn font-btn ${font.className} ${selectedFont === font.id ? 'active' : ''}`}
+                  onClick={() => setSelectedFont(font.id)}
+                  title={font.title}
+                >
+                  {font.glyph}
+                </button>
+              ))}
             </div>
           </div>
         </aside>
@@ -410,7 +412,9 @@ export default function TicketEditor() {
                 <path
                   d={DOWNLOAD_PATH}
                   transform="translate(1 1)"
-                  className="ticket-btn-download-path"
+                  fill="#FFFBAA"
+                  stroke="#920003"
+                  strokeWidth="1.5"
                 />
               </svg>
               <span className="ticket-btn-download-label">Скачать</span>
