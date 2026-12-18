@@ -44,12 +44,39 @@ export const TICKET_PALETTES: Record<TicketPaletteId, TicketPalette> = {
   'yellow-inverse': { background: yellow, heading: red, subtitle: green, frame: green },
 }
 
+/**
+ * Шрифты для билета
+ */
+export const TICKET_FONT_IDS = ['pixelify', 'oswald', 'sofia', 'oi'] as const
+
+export type TicketFontId = (typeof TICKET_FONT_IDS)[number]
+
+export interface TicketFont {
+  family: string
+  weight: number
+  size: number
+}
+
+export const TICKET_FONTS: Record<TicketFontId, TicketFont> = {
+  pixelify: { family: '"Pixelify Sans", sans-serif', weight: 700, size: 26 },
+  oswald: { family: '"Oswald", sans-serif', weight: 700, size: 28 },
+  sofia: { family: '"Sofia Sans Extra Condensed", "Oswald", sans-serif', weight: 700, size: 32 },
+  oi: { family: '"Oi", "Sofia Sans Extra Condensed", serif', weight: 400, size: 26 },
+}
+
+export function ticketHeadingFont(fontId: TicketFontId): string {
+  const { weight, size, family } = TICKET_FONTS[fontId]
+  return `${weight} ${size}px ${family}`
+}
+
 export interface TicketStyle {
   shape: TicketShapeId
   palette: TicketPaletteId
+  font: TicketFontId
 }
 
 export const DEFAULT_TICKET_STYLE: TicketStyle = {
   shape: 'rounded',
   palette: 'yellow',
+  font: 'sofia',
 }

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Spin } from 'antd'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH } from '../lib/drawTicket'
+import { loadTicketFonts } from '../lib/ticketFonts'
 import {
   DEFAULT_TICKET_STYLE,
   TICKET_PALETTE_IDS,
   TICKET_PALETTES,
+  type TicketFontId,
   type TicketPaletteId,
   type TicketShapeId,
 } from '../lib/ticketStyle'
@@ -153,6 +155,13 @@ const DOWNLOAD_PATH = ticketShapePath(DOWNLOAD_W - 2, DOWNLOAD_H - 2, {
   notchRadius: 4,
 })
 
+const FONT_BUTTONS: { id: TicketFontId; className: string; glyph: string; title: string }[] = [
+  { id: 'pixelify', className: 'font-style-1', glyph: 'Å', title: 'Pixelify Sans' },
+  { id: 'oswald', className: 'font-style-2', glyph: 'A', title: 'Oswald' },
+  { id: 'sofia', className: 'font-style-3', glyph: 'A', title: 'Sofia Sans Extra Condensed' },
+  { id: 'oi', className: 'font-style-4', glyph: 'A', title: 'Oi' },
+]
+
 export default function TicketEditor() {
   const { id } = useParams<{ id: string }>()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -165,7 +174,7 @@ export default function TicketEditor() {
   const [selectedPalette, setSelectedPalette] = useState<TicketPaletteId>(
     DEFAULT_TICKET_STYLE.palette,
   )
-  const [selectedFont, setSelectedFont] = useState<number>(0)
+  const [selectedFont, setSelectedFont] = useState<TicketFontId>(DEFAULT_TICKET_STYLE.font)
 
   const movieId = id ? Number(id) : NaN
   const movie = items.find((m) => m.id === movieId)
@@ -184,13 +193,20 @@ export default function TicketEditor() {
         year: movie.year,
         genres: movie.genres,
         rating: userRating ?? movie.rating,
-        style: { shape: selectedShape, palette: selectedPalette },
+        style: { shape: selectedShape, palette: selectedPalette, font: selectedFont },
       })
     }
 
     render()
-    document.fonts?.ready.then(render)
-  }, [movie, userRating, selectedShape, selectedPalette])
+    let cancelled = false
+    loadTicketFonts(selectedFont, movie.title).then(() => {
+      if (!cancelled) render()
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [movie, userRating, selectedShape, selectedPalette, selectedFont])
 
   const handleDownload = () => {
     const canvas = canvasRef.current
@@ -322,6 +338,7 @@ export default function TicketEditor() {
                     className={`square-tool-btn palette-btn ${selectedPalette === paletteId ? 'active' : ''}`}
                     onClick={() => setSelectedPalette(paletteId)}
                   >
+                    {/* Квадранты: фон / заголовки / подзаголовки / рамка */}
                     <div className="palette-grid">
                       <span style={{ backgroundColor: palette.background }} />
                       <span style={{ backgroundColor: palette.heading }} />
@@ -338,34 +355,17 @@ export default function TicketEditor() {
           <div className="customizer-section">
             <h4 className="customizer-title">Шрифт</h4>
             <div className="customizer-row">
-              <button
-                type="button"
-                className={`square-tool-btn font-btn font-style-1 ${selectedFont === 0 ? 'active' : ''}`}
-                onClick={() => setSelectedFont(0)}
-              >
-                Å
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn font-btn font-style-2 ${selectedFont === 1 ? 'active' : ''}`}
-                onClick={() => setSelectedFont(1)}
-              >
-                A
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn font-btn font-style-3 ${selectedFont === 2 ? 'active' : ''}`}
-                onClick={() => setSelectedFont(2)}
-              >
-                A
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn font-btn font-style-4 ${selectedFont === 3 ? 'active' : ''}`}
-                onClick={() => setSelectedFont(3)}
-              >
-                A
-              </button>
+              {FONT_BUTTONS.map((font) => (
+                <button
+                  key={font.id}
+                  type="button"
+                  className={`square-tool-btn font-btn ${font.className} ${selectedFont === font.id ? 'active' : ''}`}
+                  onClick={() => setSelectedFont(font.id)}
+                  title={font.title}
+                >
+                  {font.glyph}
+                </button>
+              ))}
             </div>
           </div>
         </aside>

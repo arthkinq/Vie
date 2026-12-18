@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH, type TicketDrawData } from './drawTicket'
 import {
   TICKET_COLORS,
+  TICKET_FONT_IDS,
+  TICKET_FONTS,
   TICKET_PALETTE_IDS,
   TICKET_PALETTES,
   TICKET_SHAPES,
@@ -10,7 +12,7 @@ import {
 
 function createMockContext(measureTextWidth?: (text: string) => number) {
   const calls = {
-    fillText: [] as { text: string; x: number; y: number; color: string }[],
+    fillText: [] as { text: string; x: number; y: number; color: string; font: string }[],
     stroke: 0,
     fill: 0,
     clearRect: [] as [number, number, number, number][],
@@ -42,7 +44,7 @@ function createMockContext(measureTextWidth?: (text: string) => number) {
     }),
     strokeRect: vi.fn(),
     fillText: vi.fn((text: string, x: number, y: number) => {
-      calls.fillText.push({ text, x, y, color: String(ctx.fillStyle) })
+      calls.fillText.push({ text, x, y, color: String(ctx.fillStyle), font: String(ctx.font) })
     }),
     measureText: vi.fn((text: string) => ({
       width: measureTextWidth ? measureTextWidth(text) : text.length * 8,
@@ -277,5 +279,44 @@ describe('drawTicket palettes', () => {
     expect(calls.fillText.find((item) => item.text === 'Статус')?.color).toBe(
       TICKET_PALETTES.yellow.subtitle,
     )
+  })
+})
+
+describe('drawTicket fonts', () => {
+  const fontOf = (fontId: (typeof TICKET_FONT_IDS)[number] | undefined, text: string) => {
+    const { ctx, calls } = createMockContext()
+    drawTicket(ctx, { title: 'Тест', style: fontId ? { font: fontId } : undefined })
+    return calls.fillText.find((item) => item.text === text)?.font
+  }
+
+  it('uses the selected font for the title and for VIE', () => {
+    for (const id of TICKET_FONT_IDS) {
+      const { family, size, weight } = TICKET_FONTS[id]
+      expect(fontOf(id, 'ТЕСТ')).toBe(`${weight} ${size}px ${family}`)
+      expect(fontOf(id, 'VIE')).toBe(fontOf(id, 'ТЕСТ'))
+    }
+  })
+
+  it('keeps Roboto Serif for the rest of the text regardless of the font', () => {
+    for (const id of TICKET_FONT_IDS) {
+      expect(fontOf(id, 'Статус')).toContain('Roboto Serif')
+      expect(fontOf(id, 'itmo.vie.ru')).toContain('Roboto Serif')
+    }
+  })
+
+  it('uses the default font when style is omitted', () => {
+    expect(fontOf(undefined, 'ТЕСТ')).toBe(fontOf('sofia', 'ТЕСТ'))
+  })
+
+  it('truncates long titles with every font', () => {
+    for (const id of TICKET_FONT_IDS) {
+      const { ctx, calls } = createMockContext((text) => text.length * 20)
+      drawTicket(ctx, {
+        title: 'Очень длинное название фильма, которое точно не поместится в одну строку',
+        style: { font: id },
+      })
+      const title = calls.fillText.find((item) => item.x === 66 && item.y === 88)
+      expect(title?.text.endsWith('…')).toBe(true)
+    }
   })
 })

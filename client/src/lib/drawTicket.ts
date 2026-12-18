@@ -2,6 +2,7 @@ import {
   DEFAULT_TICKET_STYLE,
   TICKET_COLORS,
   TICKET_PALETTES,
+  ticketHeadingFont,
   type TicketPalette,
   type TicketShapeId,
   type TicketStyle,
@@ -20,18 +21,19 @@ export interface TicketDrawData {
   style?: Partial<TicketStyle>
 }
 
+// Точные размеры из Figma (862.7 x 384.52)
 export const TICKET_WIDTH = 863
 export const TICKET_HEIGHT = 385
 
-// Шрифты. Заголовочный шрифт в будущем будет настраиваемым, пока фиксированный
+// Шрифт основного текста. Шрифт названия и «VIE» выбирается в редакторе
 const BODY_FONT = '"Roboto Serif", Georgia, serif'
-const HEADING_FONT = '"Sofia Sans Extra Condensed", "Oswald", sans-serif'
 
+// Геометрия
 const TEAR_X = 618 // центр промежутка между рамками
 const NOTCH_RADIUS = 18
-const CORNER_RADIUS = 32
-const CONCAVE_RADIUS = 36
-const SCALLOP_COUNT = 18
+const CORNER_RADIUS = 32 // скругление углов у формы «rounded»
+const CONCAVE_RADIUS = 36 // вогнутые углы у ребристых форм
+const SCALLOP_COUNT = 18 // количество «рёбер» на каждой боковой стороне
 const FRAME_RADIUS = 30
 const FRAME_PADDING = 30
 const FRAME_GAP = 74
@@ -297,6 +299,7 @@ export function drawTicket(
 ) {
   const style: TicketStyle = { ...DEFAULT_TICKET_STYLE, ...data.style }
   const palette = TICKET_PALETTES[style.palette]
+  const headingFont = ticketHeadingFont(style.font)
 
   ctx.clearRect(0, 0, width, height)
 
@@ -319,7 +322,7 @@ export function drawTicket(
 
   ctx.textAlign = 'left'
   ctx.fillStyle = palette.heading
-  ctx.font = `700 32px ${HEADING_FONT}`
+  ctx.font = headingFont
   const titleText = fitText(ctx, (data.title || 'INTERSTELLAR').toUpperCase(), contentW)
   ctx.fillText(titleText, contentX, HEADLINE_BASELINE)
 
@@ -336,7 +339,7 @@ export function drawTicket(
   const row3Y = row2Y + 68
 
   const statusVal = data.status ?? 'Любимый'
-  const ratingVal = data.rating !== undefined ? `${data.rating}/10` : '-'
+  const ratingVal = data.rating !== undefined ? `${data.rating}/10` : '—'
   drawField(ctx, palette, contentX, row1Y, 108, 28, 'Статус', statusVal)
   drawField(ctx, palette, contentX + 108 + 8, row1Y, 84, 28, 'Оценка', ratingVal)
 
@@ -361,7 +364,7 @@ export function drawTicket(
   ctx.textAlign = 'center'
 
   ctx.fillStyle = palette.heading
-  ctx.font = `700 32px ${HEADING_FONT}`
+  ctx.font = headingFont
   ctx.fillText('VIE', stubCenterX, HEADLINE_BASELINE)
 
   ctx.fillStyle = palette.subtitle
