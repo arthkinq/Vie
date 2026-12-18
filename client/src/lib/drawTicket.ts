@@ -293,13 +293,13 @@ function drawMetaLine(
   ctx.fillText(age, cursor, baseline)
 }
 
-// Узор фона
-const PATTERN_GAP = 0.2
+// Параметры узора фона
+const PATTERN_GAP = 0.1
 const STAR_SIZE = 40
 const STAR_ANGLE = (13 * Math.PI) / 180
-const TRIANGLE_SIZE = 52
-const STRIPE_WIDTH = 10
-const STRIPE_PERIOD = 30
+const TRIANGLE_SIZE = 30
+const STRIPE_WIDTH = 5
+const STRIPE_PERIOD = 20
 
 function addStarPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
   const outer = size / 2

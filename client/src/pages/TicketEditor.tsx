@@ -3,8 +3,8 @@ import { Link, useParams } from 'react-router'
 import { Alert, Button, Spin } from 'antd'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH } from '../lib/drawTicket'
 import { loadTicketFonts } from '../lib/ticketFonts'
+import { loadTicketStyle, saveTicketStyle } from '../lib/ticketStyleStorage'
 import {
-  DEFAULT_TICKET_STYLE,
   TICKET_PALETTE_IDS,
   TICKET_PALETTES,
   type TicketFontId,
@@ -171,14 +171,21 @@ export default function TicketEditor() {
   const { items, status } = useAppSelector((state) => state.movies)
   const ratings = useAppSelector((state) => state.ratings)
 
-  const [selectedShape, setSelectedShape] = useState<TicketShapeId>(DEFAULT_TICKET_STYLE.shape)
-  const [selectedPattern, setSelectedPattern] = useState<TicketPatternId>(
-    DEFAULT_TICKET_STYLE.pattern,
-  )
-  const [selectedPalette, setSelectedPalette] = useState<TicketPaletteId>(
-    DEFAULT_TICKET_STYLE.palette,
-  )
-  const [selectedFont, setSelectedFont] = useState<TicketFontId>(DEFAULT_TICKET_STYLE.font)
+  // Выбор стиля запоминается в localStorage и читается один раз при открытии страницы
+  const [initialStyle] = useState(loadTicketStyle)
+  const [selectedShape, setSelectedShape] = useState<TicketShapeId>(initialStyle.shape)
+  const [selectedPattern, setSelectedPattern] = useState<TicketPatternId>(initialStyle.pattern)
+  const [selectedPalette, setSelectedPalette] = useState<TicketPaletteId>(initialStyle.palette)
+  const [selectedFont, setSelectedFont] = useState<TicketFontId>(initialStyle.font)
+
+  useEffect(() => {
+    saveTicketStyle({
+      shape: selectedShape,
+      palette: selectedPalette,
+      font: selectedFont,
+      pattern: selectedPattern,
+    })
+  }, [selectedShape, selectedPalette, selectedFont, selectedPattern])
 
   const movieId = id ? Number(id) : NaN
   const movie = items.find((m) => m.id === movieId)
