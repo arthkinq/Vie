@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH, type TicketDrawData } from './drawTicket'
-import { TICKET_SHAPES, type TicketShapeId } from './ticketStyle'
+import {
+  TICKET_COLORS,
+  TICKET_PALETTE_IDS,
+  TICKET_PALETTES,
+  TICKET_SHAPES,
+  type TicketShapeId,
+} from './ticketStyle'
 
 function createMockContext(measureTextWidth?: (text: string) => number) {
   const calls = {
-    fillText: [] as { text: string; x: number; y: number }[],
+    fillText: [] as { text: string; x: number; y: number; color: string }[],
     stroke: 0,
     fill: 0,
     clearRect: [] as [number, number, number, number][],
@@ -36,7 +42,7 @@ function createMockContext(measureTextWidth?: (text: string) => number) {
     }),
     strokeRect: vi.fn(),
     fillText: vi.fn((text: string, x: number, y: number) => {
-      calls.fillText.push({ text, x, y })
+      calls.fillText.push({ text, x, y, color: String(ctx.fillStyle) })
     }),
     measureText: vi.fn((text: string) => ({
       width: measureTextWidth ? measureTextWidth(text) : text.length * 8,
@@ -181,6 +187,7 @@ describe('drawTicket', () => {
       .filter((item) => item.text.startsWith('Строка'))
       .map((item) => item.text)
 
+    // Should stop before reaching line 30
     expect(renderedLines.length).toBeLessThan(30)
     expect(renderedLines.length).toBeGreaterThan(0)
   })
@@ -201,6 +208,7 @@ describe('drawTicket shapes', () => {
   })
 
   it('rect shape has no corner or notch arcs in the outer contour', () => {
+    // у прямоугольной формы дуг меньше, чем у любой другой
     for (const shape of TICKET_SHAPES.filter((s) => s !== 'rect')) {
       expect(arcCount('rect')).toBeLessThan(arcCount(shape))
     }
@@ -216,5 +224,58 @@ describe('drawTicket shapes', () => {
 
   it('uses the default shape when style is omitted', () => {
     expect(arcCount()).toBe(arcCount('rounded'))
+  })
+})
+
+describe('drawTicket palettes', () => {
+  const textColor = (paletteId: (typeof TICKET_PALETTE_IDS)[number], text: string) => {
+    const { ctx, calls } = createMockContext()
+    drawTicket(ctx, { title: 'Тест', style: { palette: paletteId } })
+    return calls.fillText.find((item) => item.text === text)?.color
+  }
+
+  it('applies palette roles to headings and subtitles', () => {
+    for (const id of TICKET_PALETTE_IDS) {
+      const palette = TICKET_PALETTES[id]
+      expect(textColor(id, 'ТЕСТ')).toBe(palette.heading)
+      expect(textColor(id, 'VIE')).toBe(palette.heading)
+      expect(textColor(id, 'Статус')).toBe(palette.subtitle)
+      expect(textColor(id, 'Отсканируй,')).toBe(palette.subtitle)
+    }
+  })
+
+  it('always draws text inside fields in black', () => {
+    for (const id of TICKET_PALETTE_IDS) {
+      expect(textColor(id, 'Любимый')).toBe(TICKET_COLORS.black)
+    }
+  })
+
+  it('fills the ticket background with the palette background', () => {
+    const { ctx } = createMockContext()
+    const fillStyles: string[] = []
+    vi.mocked(ctx.fill).mockImplementation(() => {
+      fillStyles.push(String(ctx.fillStyle))
+    })
+
+    drawTicket(ctx, { title: 'Тест', style: { palette: 'red' } })
+
+    expect(fillStyles[0]).toBe(TICKET_PALETTES.red.background)
+  })
+
+  it('has readable subtitles: subtitle color differs from background in every palette', () => {
+    for (const id of TICKET_PALETTE_IDS) {
+      const palette = TICKET_PALETTES[id]
+      expect(palette.subtitle).not.toBe(palette.background)
+      expect(palette.heading).not.toBe(palette.background)
+    }
+  })
+
+  it('uses the default palette when style is omitted', () => {
+    expect(textColor('yellow', 'Статус')).toBe(TICKET_PALETTES.yellow.subtitle)
+    const { ctx, calls } = createMockContext()
+    drawTicket(ctx, { title: 'Тест' })
+    expect(calls.fillText.find((item) => item.text === 'Статус')?.color).toBe(
+      TICKET_PALETTES.yellow.subtitle,
+    )
   })
 })

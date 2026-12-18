@@ -2,10 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Spin } from 'antd'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH } from '../lib/drawTicket'
-import { DEFAULT_TICKET_STYLE, type TicketShapeId } from '../lib/ticketStyle'
+import {
+  DEFAULT_TICKET_STYLE,
+  TICKET_PALETTE_IDS,
+  TICKET_PALETTES,
+  type TicketPaletteId,
+  type TicketShapeId,
+} from '../lib/ticketStyle'
 import { useAppSelector } from '../store'
 import './TicketEditor.css'
 
+// Кнопки формы: 36x78, обводка 2px (рисуем внутри с отступом 1px)
 const SHAPE_W = 36
 const SHAPE_H = 78
 
@@ -13,7 +20,7 @@ type CornerMode = 'sharp' | 'concave' | 'round'
 
 interface ShapeOptions {
   corners: CornerMode
-  cornerSize?: number
+  cornerSize?: number 
   scallops?: 'horizontal' | 'vertical' 
   scallopCount?: number
   notches?: 'sides' | 'topBottom'
@@ -135,6 +142,7 @@ const SHAPES: { id: TicketShapeId; title: string; path: string }[] = [
   },
 ]
 
+// Кнопка «Скачать»: 133x45, вогнутые углы, волна по бокам, вырез сверху и снизу на 1/3 ширины
 const DOWNLOAD_W = 133
 const DOWNLOAD_H = 45
 const DOWNLOAD_PATH = ticketShapePath(DOWNLOAD_W - 2, DOWNLOAD_H - 2, {
@@ -154,7 +162,9 @@ export default function TicketEditor() {
 
   const [selectedShape, setSelectedShape] = useState<TicketShapeId>(DEFAULT_TICKET_STYLE.shape)
   const [selectedPattern, setSelectedPattern] = useState<number>(0)
-  const [selectedColor, setSelectedColor] = useState<number>(0)
+  const [selectedPalette, setSelectedPalette] = useState<TicketPaletteId>(
+    DEFAULT_TICKET_STYLE.palette,
+  )
   const [selectedFont, setSelectedFont] = useState<number>(0)
 
   const movieId = id ? Number(id) : NaN
@@ -174,13 +184,13 @@ export default function TicketEditor() {
         year: movie.year,
         genres: movie.genres,
         rating: userRating ?? movie.rating,
-        style: { shape: selectedShape },
+        style: { shape: selectedShape, palette: selectedPalette },
       })
     }
 
     render()
     document.fonts?.ready.then(render)
-  }, [movie, userRating, selectedShape])
+  }, [movie, userRating, selectedShape, selectedPalette])
 
   const handleDownload = () => {
     const canvas = canvasRef.current
@@ -303,54 +313,24 @@ export default function TicketEditor() {
           <div className="customizer-section">
             <h4 className="customizer-title">Цвет</h4>
             <div className="customizer-row">
-              <button
-                type="button"
-                className={`square-tool-btn palette-btn ${selectedColor === 0 ? 'active' : ''}`}
-                onClick={() => setSelectedColor(0)}
-              >
-                <div className="palette-grid">
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                  <span style={{ backgroundColor: '#920003' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                </div>
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn palette-btn ${selectedColor === 1 ? 'active' : ''}`}
-                onClick={() => setSelectedColor(1)}
-              >
-                <div className="palette-grid">
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                  <span style={{ backgroundColor: '#920003' }} />
-                </div>
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn palette-btn ${selectedColor === 2 ? 'active' : ''}`}
-                onClick={() => setSelectedColor(2)}
-              >
-                <div className="palette-grid">
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                  <span style={{ backgroundColor: '#920003' }} />
-                  <span style={{ backgroundColor: '#920003' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                </div>
-              </button>
-              <button
-                type="button"
-                className={`square-tool-btn palette-btn ${selectedColor === 3 ? 'active' : ''}`}
-                onClick={() => setSelectedColor(3)}
-              >
-                <div className="palette-grid">
-                  <span style={{ backgroundColor: '#920003' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                  <span style={{ backgroundColor: '#103A3A' }} />
-                  <span style={{ backgroundColor: '#FFFBAA' }} />
-                </div>
-              </button>
+              {TICKET_PALETTE_IDS.map((paletteId) => {
+                const palette = TICKET_PALETTES[paletteId]
+                return (
+                  <button
+                    key={paletteId}
+                    type="button"
+                    className={`square-tool-btn palette-btn ${selectedPalette === paletteId ? 'active' : ''}`}
+                    onClick={() => setSelectedPalette(paletteId)}
+                  >
+                    <div className="palette-grid">
+                      <span style={{ backgroundColor: palette.background }} />
+                      <span style={{ backgroundColor: palette.heading }} />
+                      <span style={{ backgroundColor: palette.subtitle }} />
+                      <span style={{ backgroundColor: palette.frame }} />
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
 

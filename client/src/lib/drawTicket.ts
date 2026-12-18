@@ -1,4 +1,11 @@
-import { DEFAULT_TICKET_STYLE, type TicketShapeId, type TicketStyle } from './ticketStyle'
+import {
+  DEFAULT_TICKET_STYLE,
+  TICKET_COLORS,
+  TICKET_PALETTES,
+  type TicketPalette,
+  type TicketShapeId,
+  type TicketStyle,
+} from './ticketStyle'
 
 export interface TicketDrawData {
   title: string
@@ -15,11 +22,6 @@ export interface TicketDrawData {
 
 export const TICKET_WIDTH = 863
 export const TICKET_HEIGHT = 385
-
-// Основные цвета билета
-const COLOR_BG = '#FFFBAA'
-const COLOR_GREEN = '#103A3A'
-const COLOR_RED = '#920003'
 
 // Шрифты. Заголовочный шрифт в будущем будет настраиваемым, пока фиксированный
 const BODY_FONT = '"Roboto Serif", Georgia, serif'
@@ -194,10 +196,10 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number):
 
 /**
  * Поле с подписью. Подпись стоит вплотную над блоком (без зазора).
- * y — верхняя граница блока значения.
  */
 function drawField(
   ctx: CanvasRenderingContext2D,
+  palette: TicketPalette,
   x: number,
   y: number,
   w: number,
@@ -207,20 +209,20 @@ function drawField(
   isMultiline = false,
 ) {
   // 1. Подпись
-  ctx.fillStyle = COLOR_RED
+  ctx.fillStyle = palette.subtitle
   ctx.font = `400 17px ${BODY_FONT}`
   ctx.textAlign = 'left'
   ctx.fillText(label, x, y - 4)
 
   // 2. Блок значения
-  ctx.fillStyle = '#FFFFFF'
+  ctx.fillStyle = TICKET_COLORS.white
   ctx.fillRect(x, y, w, h)
-  ctx.strokeStyle = COLOR_RED
+  ctx.strokeStyle = palette.frame
   ctx.lineWidth = 1
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
 
   // 3. Текст значения
-  ctx.fillStyle = COLOR_GREEN
+  ctx.fillStyle = TICKET_COLORS.black
   if (!isMultiline) {
     ctx.font = `400 13px ${BODY_FONT}`
     ctx.textAlign = 'center'
@@ -243,6 +245,7 @@ function drawField(
  */
 function drawMetaLine(
   ctx: CanvasRenderingContext2D,
+  palette: TicketPalette,
   x: number,
   baseline: number,
   maxWidth: number,
@@ -265,24 +268,24 @@ function drawMetaLine(
   const drawDot = (dotX: number) => {
     ctx.beginPath()
     ctx.arc(dotX + dotSize / 2, baseline - 5, dotSize / 2, 0, Math.PI * 2)
-    ctx.fillStyle = COLOR_RED
+    ctx.fillStyle = palette.subtitle
     ctx.fill()
   }
 
   let cursor = x
-  ctx.fillStyle = COLOR_RED
+  ctx.fillStyle = palette.subtitle
   ctx.fillText(year, cursor, baseline)
   cursor += yearW + gap
   drawDot(cursor)
   cursor += dotSize + gap
 
-  ctx.fillStyle = COLOR_RED
+  ctx.fillStyle = palette.subtitle
   ctx.fillText(genresText, cursor, baseline)
   cursor += genresW + gap
   drawDot(cursor)
   cursor += dotSize + gap
 
-  ctx.fillStyle = COLOR_RED
+  ctx.fillStyle = palette.subtitle
   ctx.fillText(age, cursor, baseline)
 }
 
@@ -293,16 +296,17 @@ export function drawTicket(
   height = TICKET_HEIGHT,
 ) {
   const style: TicketStyle = { ...DEFAULT_TICKET_STYLE, ...data.style }
+  const palette = TICKET_PALETTES[style.palette]
 
   ctx.clearRect(0, 0, width, height)
 
   // 1. Фон билета (форма с круглыми вырезами на линии отрыва)
   drawTicketOuterShape(ctx, width, height, TEAR_X, NOTCH_RADIUS, style.shape)
-  ctx.fillStyle = COLOR_BG
+  ctx.fillStyle = palette.background
   ctx.fill()
 
-  // 2. Внутренние красные рамки (радиус 30, отступ 30, между рамками 74)
-  ctx.strokeStyle = COLOR_RED
+  // 2. Внутренние рамки (радиус 30, отступ 30, между рамками 74)
+  ctx.strokeStyle = palette.frame
   ctx.lineWidth = 3
   drawRoundedRectPath(ctx, LEFT_FRAME_X, FRAME_TOP, LEFT_FRAME_W, FRAME_HEIGHT, FRAME_RADIUS)
   ctx.stroke()
@@ -314,7 +318,7 @@ export function drawTicket(
   const contentW = LEFT_FRAME_W - CONTENT_INSET * 2
 
   ctx.textAlign = 'left'
-  ctx.fillStyle = COLOR_GREEN
+  ctx.fillStyle = palette.heading
   ctx.font = `700 32px ${HEADING_FONT}`
   const titleText = fitText(ctx, (data.title || 'INTERSTELLAR').toUpperCase(), contentW)
   ctx.fillText(titleText, contentX, HEADLINE_BASELINE)
@@ -323,7 +327,7 @@ export function drawTicket(
   const genresStr = data.genres && data.genres.length > 0 ? data.genres.join(', ') : 'Приключения'
   const yearStr = data.year ? `${data.year}` : '2024'
   const ageStr = data.ageRating ?? '12+'
-  drawMetaLine(ctx, contentX, HEADLINE_BASELINE + 28, contentW, yearStr, genresStr, ageStr)
+  drawMetaLine(ctx, palette, contentX, HEADLINE_BASELINE + 28, contentW, yearStr, genresStr, ageStr)
 
   // 5. Поля данных слева. Верх блока = базовая линия подписи + 4.
   //    Шаг между рядами 68: подпись (20) + блок (28) + расстояние до следующей подписи (20)
@@ -332,15 +336,15 @@ export function drawTicket(
   const row3Y = row2Y + 68
 
   const statusVal = data.status ?? 'Любимый'
-  const ratingVal = data.rating !== undefined ? `${data.rating}/10` : '—'
-  drawField(ctx, contentX, row1Y, 108, 28, 'Статус', statusVal)
-  drawField(ctx, contentX + 108 + 8, row1Y, 84, 28, 'Оценка', ratingVal)
+  const ratingVal = data.rating !== undefined ? `${data.rating}/10` : '-'
+  drawField(ctx, palette, contentX, row1Y, 108, 28, 'Статус', statusVal)
+  drawField(ctx, palette, contentX + 108 + 8, row1Y, 84, 28, 'Оценка', ratingVal)
 
   const dateVal = data.dateTime ?? '22.11.2004 | 19:30:28'
-  drawField(ctx, contentX, row2Y, 200, 28, 'Дата/Время', dateVal)
+  drawField(ctx, palette, contentX, row2Y, 200, 28, 'Дата/Время', dateVal)
 
   const seatVal = data.seat ?? '22 ряд 55 место'
-  drawField(ctx, contentX, row3Y, 200, 28, 'Место', seatVal)
+  drawField(ctx, palette, contentX, row3Y, 200, 28, 'Место', seatVal)
 
   // 6. Поле отзыва: зазор до блока «Место» 38, правый отступ как у остального содержимого
   const reviewX = contentX + 200 + 38
@@ -350,35 +354,35 @@ export function drawTicket(
     'Отличный фильм с великолепной режиссурой и глубоким сюжетом. ' +
       'Оставляет незабываемое впечатление после просмотра. ' +
       'Рекомендуется к просмотру всем ценителям классики.'
-  drawField(ctx, reviewX, row1Y, reviewW, 173, 'Отзыв', defaultReview, true)
+  drawField(ctx, palette, reviewX, row1Y, reviewW, 173, 'Отзыв', defaultReview, true)
 
   // 7. Корешок
   const stubCenterX = RIGHT_FRAME_X + RIGHT_FRAME_W / 2
   ctx.textAlign = 'center'
 
-  ctx.fillStyle = COLOR_GREEN
+  ctx.fillStyle = palette.heading
   ctx.font = `700 32px ${HEADING_FONT}`
   ctx.fillText('VIE', stubCenterX, HEADLINE_BASELINE)
 
-  ctx.fillStyle = COLOR_RED
+  ctx.fillStyle = palette.subtitle
   ctx.font = `400 14px ${BODY_FONT}`
   ctx.fillText('Ретро архив', stubCenterX, HEADLINE_BASELINE + 21)
   ctx.fillText('фильмов', stubCenterX, HEADLINE_BASELINE + 37)
 
-  ctx.fillStyle = COLOR_GREEN
+  ctx.fillStyle = palette.heading
   ctx.font = `400 17px ${BODY_FONT}`
   ctx.fillText('itmo.vie.ru', stubCenterX, row1Y - 4)
 
   // Плейсхолдер QR: верх на одной высоте с началом блока отзыва
   const qrBoxSize = 104
   const qrX = stubCenterX - qrBoxSize / 2
-  ctx.fillStyle = '#FFFFFF'
+  ctx.fillStyle = TICKET_COLORS.white
   ctx.fillRect(qrX, row1Y, qrBoxSize, qrBoxSize)
-  ctx.strokeStyle = COLOR_RED
+  ctx.strokeStyle = palette.frame
   ctx.lineWidth = 1
   ctx.strokeRect(qrX + 0.5, row1Y + 0.5, qrBoxSize - 1, qrBoxSize - 1)
 
-  ctx.fillStyle = COLOR_RED
+  ctx.fillStyle = palette.subtitle
   ctx.font = `400 11px ${BODY_FONT}`
   const hintY = row1Y + qrBoxSize + 34
   ctx.fillText('Отсканируй,', stubCenterX, hintY)
