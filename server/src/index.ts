@@ -7,7 +7,10 @@ export const app = express()
 const port = Number(process.env.PORT) || 3000
 
 app.use(express.json())
-app.use('/api/posters', express.static(join(import.meta.dirname, '../data/posters')))
+app.use(
+  '/api/posters',
+  express.static(join(import.meta.dirname, '../data/posters'), { maxAge: '7d' }),
+)
 
 app.get('/api/movies', (_req, res) => {
   const rows = db.prepare('SELECT * FROM movies').all() as MovieRow[]

@@ -109,3 +109,9 @@ test('returns 404 when bookmarking non-existent movie', async () => {
   assert.equal(res.status, 404)
   assert.deepEqual(await res.json(), { error: 'Фильм не найден' })
 })
+
+test('caches poster images', async () => {
+  const res = await fetch(`${url}/posters/the-great-gatsby.jpg`)
+  assert.equal(res.status, 200)
+  assert.match(res.headers.get('cache-control') ?? '', /max-age=604800/)
+})
