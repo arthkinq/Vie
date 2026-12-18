@@ -20,8 +20,8 @@ type CornerMode = 'sharp' | 'concave' | 'round'
 
 interface ShapeOptions {
   corners: CornerMode
-  cornerSize?: number 
-  scallops?: 'horizontal' | 'vertical' 
+  cornerSize?: number
+  scallops?: 'horizontal' | 'vertical'
   scallopCount?: number
   notches?: 'sides' | 'topBottom'
   notchRadius?: number
@@ -393,10 +393,7 @@ export default function TicketEditor() {
               className="ticket-btn-download"
               title="Скачать билет"
             >
-              <svg
-                className="ticket-btn-download-svg"
-                viewBox={`0 0 ${DOWNLOAD_W} ${DOWNLOAD_H}`}
-              >
+              <svg className="ticket-btn-download-svg" viewBox={`0 0 ${DOWNLOAD_W} ${DOWNLOAD_H}`}>
                 <path
                   d={DOWNLOAD_PATH}
                   transform="translate(1 1)"

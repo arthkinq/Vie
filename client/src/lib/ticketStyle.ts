@@ -22,7 +22,7 @@ export const TICKET_COLORS = {
 } as const
 
 /**
- * Роли цветов в палитре. 
+ * Роли цветов в палитре.
  */
 export interface TicketPalette {
   background: string // фон билета
