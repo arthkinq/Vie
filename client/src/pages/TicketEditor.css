@@ -1,11 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Oi&family=Oswald:wght@400;700&family=Philosopher:wght@400;700&family=Pixelify+Sans:wght@400;700&family=Roboto+Serif:ital,opsz,wght@0,8..144,400;0,8..144,600;0,8..144,700&family=Sofia+Sans+Extra+Condensed:wght@400;700&display=swap');
 
 .ticket-editor-page {
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: calc(100vh - 120px);
-  padding: 40px 32px;
+  min-height: calc(100vh - 170px);
+  padding: 24px 32px;
 }
 
 .ticket-editor-layout {
@@ -134,10 +135,6 @@
   transition: background-color 0.15s ease;
 }
 
-.square-tool-btn:hover .solid-pattern-box {
-  background-color: #ffbd59;
-}
-
 /* Палитры */
 .palette-btn {
   padding: 0;
@@ -196,19 +193,23 @@
   flex-direction: column;
   align-items: center;
   gap: 52px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .ticket-editor-canvas-wrapper {
+  width: 100%;
   max-width: 100%;
-  overflow-x: auto;
-  display: flex;
-  justify-content: center;
 }
 
 .ticket-editor-canvas {
+  display: block;
+  margin: 0 auto;
   width: 863px;
-  height: 385px;
   max-width: 100%;
+  height: auto;
+  aspect-ratio: 863 / 385;
 }
 
 .ticket-editor-actions {

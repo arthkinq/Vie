@@ -99,7 +99,7 @@ describe('drawTicket', () => {
     expect(renderedTexts).toContain('VIE')
     expect(renderedTexts).toContain('Ретро архив')
     expect(renderedTexts).toContain('фильмов')
-    expect(renderedTexts).toContain('itmo.vie.ru')
+    expect(renderedTexts).toContain(window.location.hostname)
     expect(renderedTexts).toContain('Отсканируй,')
   })
 
