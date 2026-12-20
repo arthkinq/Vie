@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router'
+import ProfileWatchedRow from '../components/ProfileWatchedRow'
 import { useAppDispatch, useAppSelector } from '../store'
 import { logout } from '../store/authSlice'
 import './Profile.css'
@@ -19,8 +20,11 @@ export default function Profile() {
 
   const token = useAppSelector((state) => state.auth.token)
   const username = useAppSelector((state) => state.auth.username)
-  const ratingsCount = useAppSelector((state) => Object.keys(state.ratings).length)
-  const reviewsCount = useAppSelector((state) => Object.keys(state.reviews).length)
+  const { items: movies, status: moviesStatus } = useAppSelector((state) => state.movies)
+  const ratings = useAppSelector((state) => state.ratings)
+  const reviews = useAppSelector((state) => state.reviews)
+  const ratingsCount = Object.keys(ratings).length
+  const reviewsCount = Object.keys(reviews).length
   const bookmarksCount = useAppSelector((state) => state.bookmarks.bookmarks.length)
 
   if (!token) {
@@ -60,6 +64,13 @@ export default function Profile() {
           <p className="profile-stat">Хочу посмотреть: {bookmarksCount}</p>
         </div>
       </section>
+
+      <ProfileWatchedRow
+        movies={movies}
+        status={moviesStatus}
+        ratings={ratings}
+        reviews={reviews}
+      />
 
       <div className="profile-actions">
         <button type="button" className="profile-logout-button" onClick={handleLogout}>

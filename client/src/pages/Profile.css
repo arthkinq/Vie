@@ -122,6 +122,141 @@
   margin-top: 64px;
 }
 
+.profile-section {
+  margin-bottom: 52px;
+}
+
+.profile-section-title {
+  margin: 0 0 28px;
+  color: #fffbaa;
+  font-family: Philosopher, Georgia, serif;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.profile-section-status {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+.profile-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 28px 24px;
+  border: 1px dashed #c89b3c;
+  border-radius: 10px;
+  background-color: rgb(95 8 11 / 30%);
+}
+
+.profile-empty-text {
+  margin: 0;
+  color: #f7ebd4;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.profile-empty .profile-empty-link {
+  color: #fece79;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.profile-empty .profile-empty-link:hover {
+  color: #fff9ad;
+}
+
+.profile-watched-track {
+  display: flex;
+  align-items: stretch;
+  gap: 36px;
+  overflow-x: auto;
+  padding: 8px 4px 20px;
+  scrollbar-color: #c89b3c transparent;
+  scrollbar-width: thin;
+}
+
+.profile-watched-item {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 24px;
+}
+
+.profile-watched-card {
+  flex: 0 0 190px;
+  width: 190px;
+}
+
+.profile-watched-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 220px;
+  padding-bottom: 44px;
+}
+
+.profile-watched-rating {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.profile-watched-stars {
+  font-size: 20px;
+}
+
+.profile-page .ant-rate .ant-rate-star-first,
+.profile-page .ant-rate .ant-rate-star-second {
+  color: rgb(255 249 173 / 35%);
+}
+
+.profile-page .ant-rate .ant-rate-star-full .ant-rate-star-second,
+.profile-page .ant-rate .ant-rate-star-half .ant-rate-star-first {
+  color: #fff9ad;
+}
+
+.profile-watched-score {
+  color: #fff9ad;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.profile-watched-review {
+  max-height: 168px;
+  margin: 0;
+  overflow-y: auto;
+  color: #fece79;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.profile-watched-details .profile-watched-add-review {
+  align-self: flex-start;
+  color: #fece79;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.85;
+}
+
+.profile-watched-details .profile-watched-add-review:hover {
+  color: #fff9ad;
+  opacity: 1;
+}
+
 .profile-logout-button {
   padding: 12px 32px;
   border: 3px solid #fff9ad;
