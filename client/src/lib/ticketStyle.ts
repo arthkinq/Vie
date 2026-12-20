@@ -58,7 +58,7 @@ export interface TicketFont {
 }
 
 export const TICKET_FONTS: Record<TicketFontId, TicketFont> = {
-  pixelify: { family: '"Pixelify Sans", sans-serif', weight: 700, size: 26 },
+  pixelify: { family: '"Press Start 2P", sans-serif', weight: 400, size: 22 },
   oswald: { family: '"Oswald", sans-serif', weight: 700, size: 28 },
   sofia: { family: '"Sofia Sans Extra Condensed", "Oswald", sans-serif', weight: 700, size: 32 },
   oi: { family: '"Oi", "Sofia Sans Extra Condensed", serif', weight: 400, size: 26 },

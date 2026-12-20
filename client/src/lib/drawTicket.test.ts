@@ -307,8 +307,7 @@ describe('drawTicket fonts', () => {
   it('keeps Roboto Serif for the rest of the text regardless of the font', () => {
     for (const id of TICKET_FONT_IDS) {
       expect(fontOf(id, 'Статус')).toContain('Roboto Serif')
-      expect(fontOf(id, 'itmo.vie.ru')).toContain('Roboto Serif')
-    }
+expect(fontOf(id, window.location.hostname)).toContain('Roboto Serif')    }
   })
 
   it('uses the default font when style is omitted', () => {

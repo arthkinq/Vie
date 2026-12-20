@@ -448,7 +448,7 @@ export function drawTicket(
   const reviewX = contentX + 200 + 38
   const reviewW = LEFT_FRAME_X + LEFT_FRAME_W - CONTENT_INSET - reviewX
   const reviewText = data.review?.trim() || 'Отзыв пока не оставлен'
-  drawField(ctx, reviewX, row1Y, reviewW, 173, 'Отзыв', reviewText, true)
+  drawField(ctx, palette, reviewX, row1Y, reviewW, 173, 'Отзыв', reviewText, true)
 
   // 7. Корешок
   const stubCenterX = RIGHT_FRAME_X + RIGHT_FRAME_W / 2
