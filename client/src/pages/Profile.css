@@ -257,6 +257,66 @@
   opacity: 1;
 }
 
+.profile-film-row {
+  margin-bottom: 52px;
+  padding: 0;
+}
+
+.profile-film-row .film-row-header {
+  margin: 0 0 28px;
+  padding: 0;
+}
+
+.profile-film-row .film-row-title {
+  max-width: none;
+  font-size: clamp(24px, 2.4vw, 32px);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.profile-film-row .film-row-track {
+  padding: 8px 4px 20px;
+}
+
+.profile-film-row .film-row-item {
+  flex: 0 0 190px;
+  width: 190px;
+}
+
+.profile-tickets-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 32px;
+  border: 2px dashed #c89b3c;
+  border-radius: 12px;
+  background-color: rgb(95 8 11 / 35%);
+}
+
+.profile-tickets-placeholder .profile-ticket-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 24px;
+  border: 2px dotted #6f0d0e;
+  border-radius: 24px;
+  background-color: #f7ebd4;
+  color: #2d1014;
+  font-family: 'Roboto Serif', Georgia, serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease;
+}
+
+.profile-tickets-placeholder .profile-ticket-link:hover {
+  background-color: #fff9ad;
+}
+
 .profile-logout-button {
   padding: 12px 32px;
   border: 3px solid #fff9ad;
@@ -279,7 +339,8 @@
 }
 
 .profile-logout-button:focus-visible,
-.profile-guest .profile-login-link:focus-visible {
+.profile-guest .profile-login-link:focus-visible,
+.profile-tickets-placeholder .profile-ticket-link:focus-visible {
   outline: 2px solid #ffd33d;
   outline-offset: 3px;
 }

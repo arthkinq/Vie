@@ -1,4 +1,9 @@
+import { useMemo } from 'react'
+import { Alert, Spin } from 'antd'
 import { Link, useNavigate } from 'react-router'
+import type { Movie } from '../api'
+import FilmRow from '../components/FilmRow'
+import ProfileTicketsSection from '../components/ProfileTicketsSection'
 import ProfileWatchedRow from '../components/ProfileWatchedRow'
 import { useAppDispatch, useAppSelector } from '../store'
 import { logout } from '../store/authSlice'
@@ -23,9 +28,15 @@ export default function Profile() {
   const { items: movies, status: moviesStatus } = useAppSelector((state) => state.movies)
   const ratings = useAppSelector((state) => state.ratings)
   const reviews = useAppSelector((state) => state.reviews)
+  const bookmarks = useAppSelector((state) => state.bookmarks.bookmarks)
   const ratingsCount = Object.keys(ratings).length
   const reviewsCount = Object.keys(reviews).length
-  const bookmarksCount = useAppSelector((state) => state.bookmarks.bookmarks.length)
+  const bookmarksCount = bookmarks.length
+
+  const bookmarkedMovies = useMemo(() => {
+    const byId = new Map(movies.map((movie) => [movie.id, movie]))
+    return bookmarks.map((id) => byId.get(id)).filter((movie): movie is Movie => Boolean(movie))
+  }, [movies, bookmarks])
 
   if (!token) {
     return (
@@ -71,6 +82,38 @@ export default function Profile() {
         ratings={ratings}
         reviews={reviews}
       />
+
+      {moviesStatus === 'succeeded' && bookmarkedMovies.length > 0 ? (
+        <FilmRow
+          title="Хочу посмотреть"
+          movies={bookmarkedMovies}
+          minCount={1}
+          className="profile-film-row"
+        />
+      ) : (
+        <section className="profile-section">
+          <h2 className="profile-section-title">Хочу посмотреть</h2>
+
+          {moviesStatus === 'failed' && <Alert type="error" title="Не удалось загрузить фильмы" />}
+
+          {moviesStatus !== 'failed' && moviesStatus !== 'succeeded' && (
+            <div className="profile-section-status">
+              <Spin />
+            </div>
+          )}
+
+          {moviesStatus === 'succeeded' && (
+            <div className="profile-empty">
+              <p className="profile-empty-text">Список фильмов на потом пока пуст.</p>
+              <Link to="/" className="profile-empty-link">
+                Перейти в каталог
+              </Link>
+            </div>
+          )}
+        </section>
+      )}
+
+      <ProfileTicketsSection />
 
       <div className="profile-actions">
         <button type="button" className="profile-logout-button" onClick={handleLogout}>
