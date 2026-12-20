@@ -1,3 +1,7 @@
+.ticket-page {
+  padding: 24px 32px;
+}
+
 .ticket-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

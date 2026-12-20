@@ -276,12 +276,8 @@ export function drawTicket(
   // Поле отзыва
   const reviewX = contentX + 200 + 38
   const reviewW = LEFT_FRAME_X + LEFT_FRAME_W - CONTENT_INSET - reviewX
-  const defaultReview =
-    data.review ||
-    'Отличный фильм с великолепной режиссурой и глубоким сюжетом. ' +
-      'Оставляет незабываемое впечатление после просмотра. ' +
-      'Рекомендуется к просмотру всем ценителям классики.'
-  drawField(ctx, reviewX, row1Y, reviewW, 173, 'Отзыв', defaultReview, true)
+  const reviewText = data.review?.trim() || 'Отзыв пока не оставлен'
+  drawField(ctx, reviewX, row1Y, reviewW, 173, 'Отзыв', reviewText, true)
 
   // Корешок
   const stubCenterX = RIGHT_FRAME_X + RIGHT_FRAME_W / 2
@@ -298,7 +294,7 @@ export function drawTicket(
 
   ctx.fillStyle = COLOR_GREEN
   ctx.font = `400 17px ${BODY_FONT}`
-  ctx.fillText('itmo.vie.ru', stubCenterX, row1Y - 4)
+  ctx.fillText(window.location.hostname, stubCenterX, row1Y - 4)
 
   // Плейсхолдер QR
   const qrBoxSize = 104

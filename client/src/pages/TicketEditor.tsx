@@ -147,7 +147,7 @@ export default function TicketEditor() {
 
   const { items, status } = useAppSelector((state) => state.movies)
   const ratings = useAppSelector((state) => state.ratings)
-
+  const reviews = useAppSelector((state) => state.reviews)
   const [selectedShape, setSelectedShape] = useState<number>(0)
   const [selectedPattern, setSelectedPattern] = useState<number>(0)
   const [selectedColor, setSelectedColor] = useState<number>(0)
@@ -156,6 +156,7 @@ export default function TicketEditor() {
   const movieId = id ? Number(id) : NaN
   const movie = items.find((m) => m.id === movieId)
   const userRating = movie ? ratings[movie.id] : undefined
+  const userReview = movie ? reviews[movie.id] : undefined
 
   useEffect(() => {
     if (!movie || !canvasRef.current) return
@@ -170,12 +171,13 @@ export default function TicketEditor() {
         year: movie.year,
         genres: movie.genres,
         rating: userRating ?? movie.rating,
+        review: userReview,
       })
     }
 
     render()
     document.fonts?.ready.then(render)
-  }, [movie, userRating])
+  }, [movie, userRating, userReview])
 
   const handleDownload = () => {
     const canvas = canvasRef.current
