@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Movie } from '../api'
 import * as drawTicketModule from '../lib/drawTicket'
+import { DEFAULT_TICKET_STYLE, TICKET_PALETTE_IDS } from '../lib/ticketStyle'
 import { setupStore } from '../store'
 import TicketEditor from './TicketEditor'
 
@@ -36,9 +37,14 @@ function renderEditor(movieId = '42', preloadedState?: Parameters<typeof setupSt
 
 describe('TicketEditor page', () => {
   beforeEach(() => {
+    localStorage.clear()
+
     // Mock document.fonts
     Object.defineProperty(document, 'fonts', {
-      value: { ready: Promise.resolve() },
+      value: {
+        ready: Promise.resolve(),
+        load: vi.fn().mockResolvedValue([]),
+      },
       configurable: true,
     })
 
@@ -50,6 +56,11 @@ describe('TicketEditor page', () => {
       lineTo: vi.fn(),
       arc: vi.fn(),
       closePath: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      clip: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
       fill: vi.fn(),
       stroke: vi.fn(),
       fillRect: vi.fn(),
@@ -61,6 +72,7 @@ describe('TicketEditor page', () => {
 
   afterEach(() => {
     cleanup()
+    localStorage.clear()
     vi.restoreAllMocks()
   })
 
@@ -107,8 +119,8 @@ describe('TicketEditor page', () => {
     expect(screen.getByText('Цвет')).toBeInTheDocument()
     expect(screen.getByText('Шрифт')).toBeInTheDocument()
 
-    expect(screen.getByRole('button', { name: 'Опубликовать' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Скачать' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /опубликовать/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /скачать/i })).toBeInTheDocument()
 
     expect(drawTicketSpy).toHaveBeenCalledWith(
       expect.anything(),
@@ -146,11 +158,11 @@ describe('TicketEditor page', () => {
     const shapeButtons = container.querySelectorAll('.shape-btn')
     expect(shapeButtons.length).toBe(4)
 
-    expect(shapeButtons[0]).toHaveClass('active')
-
-    fireEvent.click(shapeButtons[1])
     expect(shapeButtons[1]).toHaveClass('active')
-    expect(shapeButtons[0]).not.toHaveClass('active')
+
+    fireEvent.click(shapeButtons[0])
+    expect(shapeButtons[0]).toHaveClass('active')
+    expect(shapeButtons[1]).not.toHaveClass('active')
 
     fireEvent.click(shapeButtons[2])
     expect(shapeButtons[2]).toHaveClass('active')
@@ -172,6 +184,7 @@ describe('TicketEditor page', () => {
 
     fireEvent.click(patternButtons[1])
     expect(patternButtons[1]).toHaveClass('active')
+    expect(patternButtons[0]).not.toHaveClass('active')
 
     fireEvent.click(patternButtons[2])
     expect(patternButtons[2]).toHaveClass('active')
@@ -186,18 +199,20 @@ describe('TicketEditor page', () => {
     })
 
     const paletteButtons = container.querySelectorAll('.palette-btn')
-    expect(paletteButtons.length).toBe(4)
+    expect(paletteButtons.length).toBe(TICKET_PALETTE_IDS.length)
 
-    expect(paletteButtons[0]).toHaveClass('active')
+    const defaultIndex = TICKET_PALETTE_IDS.indexOf(DEFAULT_TICKET_STYLE.palette)
+    expect(paletteButtons[defaultIndex]).toHaveClass('active')
 
-    fireEvent.click(paletteButtons[1])
-    expect(paletteButtons[1]).toHaveClass('active')
+    for (let i = 0; i < paletteButtons.length; i += 1) {
+      if (i === defaultIndex) continue
+      fireEvent.click(paletteButtons[i])
+      expect(paletteButtons[i]).toHaveClass('active')
+      expect(paletteButtons[defaultIndex]).not.toHaveClass('active')
+    }
 
-    fireEvent.click(paletteButtons[2])
-    expect(paletteButtons[2]).toHaveClass('active')
-
-    fireEvent.click(paletteButtons[3])
-    expect(paletteButtons[3]).toHaveClass('active')
+    fireEvent.click(paletteButtons[defaultIndex])
+    expect(paletteButtons[defaultIndex]).toHaveClass('active')
   })
 
   it('switches active font style when font buttons are clicked', () => {
@@ -208,13 +223,14 @@ describe('TicketEditor page', () => {
     const fontButtons = container.querySelectorAll('.font-btn')
     expect(fontButtons.length).toBe(4)
 
+    expect(fontButtons[2]).toHaveClass('active')
+
+    fireEvent.click(fontButtons[0])
     expect(fontButtons[0]).toHaveClass('active')
+    expect(fontButtons[2]).not.toHaveClass('active')
 
     fireEvent.click(fontButtons[1])
     expect(fontButtons[1]).toHaveClass('active')
-
-    fireEvent.click(fontButtons[2])
-    expect(fontButtons[2]).toHaveClass('active')
 
     fireEvent.click(fontButtons[3])
     expect(fontButtons[3]).toHaveClass('active')
@@ -236,7 +252,7 @@ describe('TicketEditor page', () => {
       movies: { items: [mockMovie], status: 'succeeded' },
     })
 
-    const downloadButton = screen.getByRole('button', { name: 'Скачать' })
+    const downloadButton = screen.getByRole('button', { name: /скачать/i })
     fireEvent.click(downloadButton)
 
     await waitFor(() => {
@@ -258,7 +274,7 @@ describe('TicketEditor page', () => {
       movies: { items: [mockMovie], status: 'succeeded' },
     })
 
-    const downloadButton = screen.getByRole('button', { name: 'Скачать' })
+    const downloadButton = screen.getByRole('button', { name: /скачать/i })
     fireEvent.click(downloadButton)
 
     expect(createObjectURLSpy).not.toHaveBeenCalled()
