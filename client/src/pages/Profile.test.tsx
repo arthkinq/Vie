@@ -160,6 +160,43 @@ describe('Profile page', () => {
     expect(filmLink).toHaveAttribute('href', '/film/2')
   })
 
+  it('supports horizontal wheel and drag scrolling in watched row', () => {
+    const { container } = renderProfile({
+      auth: { token: 'jwt-token', username: 'arthkinq' },
+      movies: { items: movies, status: 'succeeded' },
+      ratings: { 1: 8, 2: 10, 3: 7 },
+      reviews: {},
+      bookmarks: { bookmarks: [] },
+    })
+
+    const track = container.querySelector('.profile-watched-track') as HTMLDivElement
+    Object.defineProperty(track, 'clientWidth', { value: 400, configurable: true })
+    Object.defineProperty(track, 'scrollWidth', { value: 1200, configurable: true })
+
+    fireEvent.wheel(track, { deltaY: 0 })
+    expect(fireEvent.wheel(track, { deltaY: 120 })).toBe(false)
+    expect(track.scrollLeft).toBe(120)
+    expect(fireEvent.wheel(track, { deltaY: -40 })).toBe(false)
+    expect(track.scrollLeft).toBe(80)
+
+    track.scrollLeft = 0
+    expect(fireEvent.wheel(track, { deltaY: -40 })).toBe(true)
+
+    fireEvent.mouseDown(track, { button: 1 })
+    fireEvent.mouseMove(track, { buttons: 0, clientX: 50, pageX: 50 })
+
+    fireEvent.mouseDown(track, { button: 0, clientX: 200, pageX: 200 })
+    fireEvent.mouseMove(track, { buttons: 1, clientX: 140, pageX: 140 })
+    expect(fireEvent.click(track)).toBe(false)
+    fireEvent.mouseUp(track)
+
+    fireEvent.mouseDown(track, { button: 0, clientX: 100, pageX: 100 })
+    fireEvent.mouseMove(track, { buttons: 1, clientX: 102, pageX: 102 })
+    fireEvent.mouseLeave(track)
+    expect(fireEvent.click(track)).toBe(true)
+    fireEvent.dragStart(track)
+  })
+
   it('renders bookmarked movies with links and skips missing ids', () => {
     renderProfile({
       auth: { token: 'jwt-token', username: 'arthkinq' },

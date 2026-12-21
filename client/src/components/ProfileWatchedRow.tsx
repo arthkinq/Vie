@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Alert, Rate, Spin } from 'antd'
 import { Link } from 'react-router'
 import type { Movie } from '../api'
@@ -17,6 +17,12 @@ export default function ProfileWatchedRow({
   ratings,
   reviews,
 }: ProfileWatchedRowProps) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const isDown = useRef(false)
+  const startX = useRef(0)
+  const startScrollLeft = useRef(0)
+  const wasDragged = useRef(false)
+
   const watchedMovies = useMemo(() => {
     return movies
       .filter((movie) => (ratings[movie.id] ?? 0) > 0)
@@ -25,6 +31,65 @@ export default function ProfileWatchedRow({
         return diff !== 0 ? diff : a.title.localeCompare(b.title, 'ru')
       })
   }, [movies, ratings])
+
+  const hasMovies = status === 'succeeded' && watchedMovies.length > 0
+
+  useEffect(() => {
+    const el = trackRef.current
+    if (!el) return
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY === 0) return
+
+      const canScrollLeft = e.deltaY < 0 && el.scrollLeft > 0
+      const canScrollRight = e.deltaY > 0 && el.scrollLeft < el.scrollWidth - el.clientWidth - 1
+
+      if (canScrollLeft || canScrollRight) {
+        e.preventDefault()
+        el.scrollLeft += e.deltaY
+      }
+    }
+
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [hasMovies])
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0 || !trackRef.current) return
+
+    isDown.current = true
+    wasDragged.current = false
+    startX.current = e.pageX - trackRef.current.offsetLeft
+    startScrollLeft.current = trackRef.current.scrollLeft
+  }
+
+  const handleMouseUpOrLeave = () => {
+    isDown.current = false
+  }
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDown.current || e.buttons !== 1 || !trackRef.current) {
+      isDown.current = false
+      return
+    }
+
+    const x = e.pageX - trackRef.current.offsetLeft
+    const walk = x - startX.current
+
+    if (Math.abs(walk) > 5) {
+      wasDragged.current = true
+    }
+
+    trackRef.current.scrollLeft = startScrollLeft.current - walk
+  }
+
+  const handleClickCapture = (e: React.MouseEvent) => {
+    if (wasDragged.current) {
+      e.preventDefault()
+      e.stopPropagation()
+      wasDragged.current = false
+    }
+  }
 
   return (
     <section className="profile-section">
@@ -47,8 +112,17 @@ export default function ProfileWatchedRow({
         </div>
       )}
 
-      {status === 'succeeded' && watchedMovies.length > 0 && (
-        <div className="profile-watched-track">
+      {hasMovies && (
+        <div
+          ref={trackRef}
+          className="profile-watched-track"
+          onMouseDown={handleMouseDown}
+          onMouseUp={handleMouseUpOrLeave}
+          onMouseLeave={handleMouseUpOrLeave}
+          onMouseMove={handleMouseMove}
+          onClickCapture={handleClickCapture}
+          onDragStart={(e) => e.preventDefault()}
+        >
           {watchedMovies.map((movie) => {
             const userRating = ratings[movie.id]
             const review = reviews[movie.id]

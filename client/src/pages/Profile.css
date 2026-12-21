@@ -179,26 +179,32 @@
   display: flex;
   align-items: stretch;
   gap: 36px;
-  overflow-x: auto;
+  overflow: auto hidden;
   padding: 8px 4px 20px;
-  scroll-snap-type: x proximity;
-  scrollbar-color: #c89b3c transparent;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
 }
 
-.profile-watched-track::-webkit-scrollbar,
+.profile-watched-track:active {
+  cursor: grabbing;
+}
+
+.profile-watched-track::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .profile-watched-review::-webkit-scrollbar {
   width: 6px;
-  height: 6px;
 }
 
-.profile-watched-track::-webkit-scrollbar-thumb,
 .profile-watched-review::-webkit-scrollbar-thumb {
   border-radius: 3px;
   background-color: rgb(200 155 60 / 60%);
 }
 
-.profile-watched-track::-webkit-scrollbar-track,
 .profile-watched-review::-webkit-scrollbar-track {
   background: transparent;
 }
@@ -208,12 +214,15 @@
   align-items: center;
   flex: 0 0 auto;
   gap: 24px;
-  scroll-snap-align: start;
 }
 
 .profile-watched-card {
   flex: 0 0 190px;
   width: 190px;
+}
+
+.profile-watched-card img {
+  pointer-events: none;
 }
 
 .profile-watched-details {
