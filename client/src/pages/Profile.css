@@ -1,0 +1,529 @@
+.profile-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 32px 80px;
+  color: #fece79;
+}
+
+.profile-title {
+  margin: 0 0 44px;
+  color: #fece79;
+  font-family: Philosopher, Georgia, serif;
+  font-size: clamp(26px, 2.8vw, 38px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+  margin-bottom: 56px;
+}
+
+.profile-avatar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 176px;
+  height: 176px;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: #fff9ad;
+  color: #6b5530;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+}
+
+.profile-avatar svg {
+  width: 100%;
+  height: 100%;
+}
+
+.profile-avatar-guest {
+  width: 120px;
+  height: 120px;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-username {
+  margin: 0 0 12px;
+  color: #ffd33d;
+  font-family: Philosopher, Georgia, serif;
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.profile-stat {
+  margin: 0;
+  color: #fff9ad;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.profile-guest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  max-width: 560px;
+  margin: 24px auto 0;
+  padding: 44px 36px;
+  border: 2px solid #c89b3c;
+  border-radius: 12px;
+  background-color: rgb(95 8 11 / 45%);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 35%);
+  text-align: center;
+}
+
+.profile-guest-text {
+  margin: 0;
+  color: #f7ebd4;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.profile-guest .profile-login-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  padding: 12px 28px;
+  border: 2px dotted #6f0d0e;
+  border-radius: 24px;
+  background-color: #f7ebd4;
+  color: #2d1014;
+  font-family: 'Roboto Serif', Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease;
+}
+
+.profile-guest .profile-login-link:hover {
+  background-color: #fff9ad;
+}
+
+.profile-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 64px;
+}
+
+.profile-section {
+  margin-bottom: 52px;
+}
+
+.profile-section-title {
+  margin: 0 0 28px;
+  color: #fffbaa;
+  font-family: Philosopher, Georgia, serif;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.profile-section-status {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+.profile-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 28px 24px;
+  border: 1px dashed #c89b3c;
+  border-radius: 10px;
+  background-color: rgb(95 8 11 / 30%);
+}
+
+.profile-empty-text {
+  margin: 0;
+  color: #f7ebd4;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.profile-empty .profile-empty-link {
+  color: #fece79;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.profile-empty .profile-empty-link:hover {
+  color: #fff9ad;
+}
+
+.profile-watched-track {
+  display: flex;
+  align-items: stretch;
+  gap: 36px;
+  overflow: auto hidden;
+  padding: 8px 4px 20px;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.profile-watched-track:active {
+  cursor: grabbing;
+}
+
+.profile-watched-track::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.profile-watched-review::-webkit-scrollbar {
+  width: 6px;
+}
+
+.profile-watched-review::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background-color: rgb(200 155 60 / 60%);
+}
+
+.profile-watched-review::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.profile-watched-item {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 24px;
+}
+
+.profile-watched-card {
+  flex: 0 0 190px;
+  width: 190px;
+}
+
+.profile-watched-card img {
+  pointer-events: none;
+}
+
+.profile-watched-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 220px;
+  padding-bottom: 44px;
+}
+
+.profile-watched-rating {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.profile-watched-stars {
+  font-size: 20px;
+}
+
+.profile-page .ant-rate .ant-rate-star-first,
+.profile-page .ant-rate .ant-rate-star-second {
+  color: rgb(255 249 173 / 35%);
+}
+
+.profile-page .ant-rate .ant-rate-star-full .ant-rate-star-second,
+.profile-page .ant-rate .ant-rate-star-half .ant-rate-star-first {
+  color: #fff9ad;
+}
+
+.profile-watched-score {
+  color: #fff9ad;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.profile-watched-review {
+  max-height: 168px;
+  margin: 0;
+  overflow-y: auto;
+  color: #fece79;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.profile-watched-details .profile-watched-add-review {
+  align-self: flex-start;
+  color: #fece79;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.85;
+}
+
+.profile-watched-details .profile-watched-add-review:hover {
+  color: #fff9ad;
+  opacity: 1;
+}
+
+.profile-film-row {
+  margin-bottom: 52px;
+  padding: 0;
+}
+
+.profile-film-row .film-row-header {
+  margin: 0 0 28px;
+  padding: 0;
+}
+
+.profile-film-row .film-row-title {
+  max-width: none;
+  font-size: clamp(24px, 2.4vw, 32px);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.profile-film-row .film-row-track {
+  padding: 8px 4px 20px;
+}
+
+.profile-film-row .film-row-item {
+  flex: 0 0 190px;
+  width: 190px;
+}
+
+.profile-tickets-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 32px;
+  border: 2px dashed #c89b3c;
+  border-radius: 12px;
+  background-color: rgb(95 8 11 / 35%);
+}
+
+.profile-tickets-placeholder .profile-ticket-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 24px;
+  border: 2px dotted #6f0d0e;
+  border-radius: 24px;
+  background-color: #f7ebd4;
+  color: #2d1014;
+  font-family: 'Roboto Serif', Georgia, serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease;
+}
+
+.profile-tickets-placeholder .profile-ticket-link:hover {
+  background-color: #fff9ad;
+}
+
+.profile-logout-button {
+  padding: 12px 32px;
+  border: 3px solid #fff9ad;
+  border-radius: 2px;
+  background-color: transparent;
+  color: #fff9ad;
+  font-family: 'Roboto Slab', Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.profile-logout-button:hover {
+  background-color: rgb(255 249 173 / 12%);
+}
+
+.profile-logout-button:active {
+  background-color: rgb(255 249 173 / 20%);
+}
+
+.profile-guest .profile-login-link:active,
+.profile-tickets-placeholder .profile-ticket-link:active {
+  background-color: #fece79;
+}
+
+.profile-logout-button:focus-visible,
+.profile-guest .profile-login-link:focus-visible,
+.profile-empty .profile-empty-link:focus-visible,
+.profile-watched-details .profile-watched-add-review:focus-visible,
+.profile-tickets-placeholder .profile-ticket-link:focus-visible {
+  outline: 2px solid #ffd33d;
+  outline-offset: 3px;
+}
+
+@media (width <= 768px) {
+  .profile-page {
+    padding: 20px 24px 64px;
+  }
+
+  .profile-header {
+    gap: 32px;
+    margin-bottom: 44px;
+  }
+
+  .profile-avatar {
+    width: 136px;
+    height: 136px;
+  }
+
+  .profile-stat {
+    font-size: 18px;
+  }
+
+  .profile-watched-card,
+  .profile-film-row .film-row-item {
+    flex: 0 0 170px;
+    width: 170px;
+  }
+
+  .profile-watched-details {
+    width: 200px;
+    padding-bottom: 32px;
+  }
+
+  .profile-tickets-placeholder {
+    padding: 24px;
+  }
+}
+
+@media (width <= 600px) {
+  .profile-page {
+    padding: 16px 16px 56px;
+  }
+
+  .profile-title {
+    margin-bottom: 28px;
+  }
+
+  .profile-header {
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 36px;
+    text-align: center;
+  }
+
+  .profile-avatar {
+    width: 112px;
+    height: 112px;
+  }
+
+  .profile-username {
+    margin-bottom: 6px;
+  }
+
+  .profile-stat {
+    font-size: 16px;
+  }
+
+  .profile-guest {
+    gap: 20px;
+    padding: 32px 20px;
+  }
+
+  .profile-guest-text {
+    font-size: 16px;
+  }
+
+  .profile-section,
+  .profile-film-row {
+    margin-bottom: 36px;
+  }
+
+  .profile-section-title,
+  .profile-film-row .film-row-header {
+    margin-bottom: 20px;
+  }
+
+  .profile-watched-track {
+    gap: 20px;
+  }
+
+  .profile-watched-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    width: 170px;
+  }
+
+  .profile-watched-card {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .profile-watched-details {
+    gap: 8px;
+    width: 100%;
+    padding-bottom: 0;
+  }
+
+  .profile-watched-stars {
+    font-size: 17px;
+  }
+
+  .profile-watched-score {
+    font-size: 14px;
+  }
+
+  .profile-watched-review {
+    max-height: 112px;
+    font-size: 14px;
+  }
+
+  .profile-film-row .film-row-item {
+    flex: 0 0 156px;
+    width: 156px;
+  }
+
+  .profile-tickets-placeholder {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+  }
+
+  .profile-actions {
+    margin-top: 44px;
+  }
+
+  .profile-logout-button {
+    width: 100%;
+    max-width: 320px;
+    padding: 12px 20px;
+    font-size: 15px;
+  }
+}
