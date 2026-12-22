@@ -26,7 +26,7 @@ export const TICKET_COLORS = {
  */
 export interface TicketPalette {
   background: string // фон билета
-  heading: string // название фильма, «VIE», «itmo.vie.ru»
+  heading: string // название фильма, «VIE», домен
   subtitle: string // подписи полей, строка жанров, «Ретро архив», «Отсканируй»
   frame: string // внутренние рамки, обводка полей и QR
 }

@@ -57,6 +57,7 @@ describe('TicketEditor page', () => {
       arc: vi.fn(),
       closePath: vi.fn(),
       save: vi.fn(),
+      setLineDash: vi.fn(),
       restore: vi.fn(),
       clip: vi.fn(),
       translate: vi.fn(),
