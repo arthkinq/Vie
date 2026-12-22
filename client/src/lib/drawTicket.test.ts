@@ -36,6 +36,7 @@ function createMockContext(measureTextWidth?: (text: string) => number) {
     arc: vi.fn(),
     closePath: vi.fn(),
     save: vi.fn(),
+    setLineDash: vi.fn(),
     restore: vi.fn(),
     clip: vi.fn(),
     translate: vi.fn(),
@@ -137,6 +138,23 @@ describe('drawTicket', () => {
 
     const renderedTexts = calls.fillText.map((item) => item.text)
     expect(renderedTexts).toContain('Приключения')
+  })
+
+  it('shows a placeholder when the review is missing or blank', () => {
+    for (const review of [undefined, '', '   ']) {
+      const { ctx, calls } = createMockContext()
+      drawTicket(ctx, { title: 'Тест', review })
+      const renderedTexts = calls.fillText.map((item) => item.text)
+      expect(renderedTexts).toContain('Отзыв пока не оставлен')
+    }
+  })
+
+  it('trims the review before drawing it', () => {
+    const { ctx, calls } = createMockContext()
+    drawTicket(ctx, { title: 'Тест', review: '  Отлично  ' })
+    const renderedTexts = calls.fillText.map((item) => item.text)
+    expect(renderedTexts).toContain('Отлично')
+    expect(renderedTexts).not.toContain('Отзыв пока не оставлен')
   })
 
   it('truncates very long titles using fitText', () => {
@@ -383,5 +401,59 @@ describe('drawTicket patterns', () => {
 
   it('uses stars by default', () => {
     expect(draw().calls.fill).toBe(draw('stars').calls.fill)
+  })
+})
+
+describe('drawTicket perforation and QR', () => {
+  const allDark = Array.from({ length: 21 }, () => Array.from({ length: 21 }, () => true))
+
+  it('draws a dashed tear line between the notches', () => {
+    const { ctx } = createMockContext()
+    drawTicket(ctx, { title: 'Тест' })
+
+    expect(ctx.setLineDash).toHaveBeenCalledWith([6, 6])
+    expect(ctx.moveTo).toHaveBeenCalledWith(618, 24)
+    expect(ctx.lineTo).toHaveBeenCalledWith(618, TICKET_HEIGHT - 24)
+  })
+
+  it('draws the tear line for every shape', () => {
+    for (const shape of TICKET_SHAPES) {
+      const { ctx } = createMockContext()
+      drawTicket(ctx, { title: 'Тест', style: { shape } })
+      expect(ctx.setLineDash).toHaveBeenCalledWith([6, 6])
+    }
+  })
+
+  it('draws only the empty white box while the QR code is not ready', () => {
+    const { calls } = (() => {
+      const mock = createMockContext()
+      drawTicket(mock.ctx, { title: 'Тест', qr: null })
+      return mock
+    })()
+
+    expect(calls.fillRect).toContainEqual([692, 156, 104, 104])
+    expect(calls.fillRect).not.toContainEqual([702, 166, 84, 4])
+  })
+
+  it('draws QR modules inside the box with whole-pixel module size', () => {
+    const { ctx, calls } = createMockContext()
+    drawTicket(ctx, { title: 'Тест', qr: allDark })
+
+    expect(calls.fillRect).toContainEqual([702, 166, 84, 4])
+    expect(calls.fillRect).toContainEqual([702, 166 + 20 * 4, 84, 4])
+  })
+
+  it('merges consecutive dark modules in a row into one rectangle', () => {
+    const { ctx, calls } = createMockContext()
+    const matrix = allDark.map((row, r) => row.map((_, c) => !(r === 0 && c === 10)))
+    drawTicket(ctx, { title: 'Тест', qr: matrix })
+
+    expect(calls.fillRect).toContainEqual([702, 166, 40, 4]) // модули 0..9
+    expect(calls.fillRect).toContainEqual([702 + 11 * 4, 166, 40, 4]) // модули 11..20
+  })
+
+  it('does not throw for an empty QR matrix', () => {
+    const { ctx } = createMockContext()
+    expect(() => drawTicket(ctx, { title: 'Тест', qr: [] })).not.toThrow()
   })
 })

@@ -9,6 +9,7 @@ import {
   type TicketShapeId,
   type TicketStyle,
 } from './ticketStyle'
+import type { QrMatrix } from './qr'
 
 export interface TicketDrawData {
   title: string
@@ -20,6 +21,7 @@ export interface TicketDrawData {
   dateTime?: string
   seat?: string
   review?: string
+  qr?: QrMatrix | null
   style?: Partial<TicketStyle>
 }
 
@@ -49,9 +51,6 @@ const RIGHT_FRAME_W = TICKET_WIDTH - FRAME_PADDING - RIGHT_FRAME_X // 178
 const CONTENT_INSET = 36 // отступ содержимого от внутренней рамки
 const HEADLINE_BASELINE = 88 // общая базовая линия названия и «VIE»
 
-/**
- * Отрисовка скругленного прямоугольника
- */
 function drawRoundedRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -381,6 +380,65 @@ function drawBackgroundPattern(
   ctx.restore()
 }
 
+const PERFORATION_MARGIN = NOTCH_RADIUS + 6 // отступ линии отрыва от краёв билета
+const QR_QUIET_ZONE = 6 // белое поле вокруг QR-кода
+
+/** Пунктирная линия отрыва между вырезами */
+function drawPerforation(
+  ctx: CanvasRenderingContext2D,
+  palette: TicketPalette,
+  tearX: number,
+  height: number,
+) {
+  ctx.save()
+  ctx.setLineDash?.([6, 6])
+  ctx.strokeStyle = palette.frame
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(tearX, PERFORATION_MARGIN)
+  ctx.lineTo(tearX, height - PERFORATION_MARGIN)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/**
+ * QR-код внутри плашки
+ */
+function drawQrCode(
+  ctx: CanvasRenderingContext2D,
+  matrix: QrMatrix,
+  x: number,
+  y: number,
+  boxSize: number,
+) {
+  const modules = matrix.length
+  const moduleSize = Math.floor((boxSize - QR_QUIET_ZONE * 2) / modules)
+  if (modules === 0 || moduleSize < 1) return
+
+  const total = moduleSize * modules
+  const originX = x + Math.floor((boxSize - total) / 2)
+  const originY = y + Math.floor((boxSize - total) / 2)
+
+  ctx.fillStyle = TICKET_COLORS.black
+  for (let row = 0; row < modules; row += 1) {
+    let col = 0
+    while (col < modules) {
+      if (!matrix[row][col]) {
+        col += 1
+        continue
+      }
+      const start = col
+      while (col < modules && matrix[row][col]) col += 1
+      ctx.fillRect(
+        originX + start * moduleSize,
+        originY + row * moduleSize,
+        (col - start) * moduleSize,
+        moduleSize,
+      )
+    }
+  }
+}
+
 export function drawTicket(
   ctx: CanvasRenderingContext2D,
   data: TicketDrawData,
@@ -398,7 +456,7 @@ export function drawTicket(
   ctx.fillStyle = palette.background
   ctx.fill()
 
-  // Узор фона
+  // Узор фона (под рамками, полями и текстом)
   drawBackgroundPattern(ctx, style.pattern, width, height, () =>
     drawTicketOuterShape(ctx, width, height, TEAR_X, NOTCH_RADIUS, style.shape),
   )
@@ -410,6 +468,9 @@ export function drawTicket(
   ctx.stroke()
   drawRoundedRectPath(ctx, RIGHT_FRAME_X, FRAME_TOP, RIGHT_FRAME_W, FRAME_HEIGHT, FRAME_RADIUS)
   ctx.stroke()
+
+  // Линия отрыва между рамками
+  drawPerforation(ctx, palette, TEAR_X, height)
 
   // 3. Заголовок фильма (обрезается многоточием, если не помещается)
   const contentX = LEFT_FRAME_X + CONTENT_INSET
@@ -467,7 +528,7 @@ export function drawTicket(
   ctx.font = `400 17px ${BODY_FONT}`
   ctx.fillText(window.location.hostname, stubCenterX, row1Y - 4)
 
-  // Плейсхолдер QR: верх на одной высоте с началом блока отзыва
+  // QR-код на белой плашке
   const qrBoxSize = 104
   const qrX = stubCenterX - qrBoxSize / 2
   ctx.fillStyle = TICKET_COLORS.white
@@ -475,6 +536,7 @@ export function drawTicket(
   ctx.strokeStyle = palette.frame
   ctx.lineWidth = 1
   ctx.strokeRect(qrX + 0.5, row1Y + 0.5, qrBoxSize - 1, qrBoxSize - 1)
+  if (data.qr) drawQrCode(ctx, data.qr, qrX, row1Y, qrBoxSize)
 
   ctx.fillStyle = palette.subtitle
   ctx.font = `400 11px ${BODY_FONT}`

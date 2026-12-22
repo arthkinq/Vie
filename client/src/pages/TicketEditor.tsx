@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Spin } from 'antd'
 import { drawTicket, TICKET_HEIGHT, TICKET_WIDTH } from '../lib/drawTicket'
+import { getFilmUrl } from '../lib/qr'
 import { loadTicketFonts } from '../lib/ticketFonts'
 import { loadTicketStyle, saveTicketStyle } from '../lib/ticketStyleStorage'
+import { useQrMatrix } from '../lib/useQrMatrix'
 import {
   TICKET_PALETTE_IDS,
   TICKET_PALETTES,
@@ -145,7 +147,6 @@ const SHAPES: { id: TicketShapeId; title: string; path: string }[] = [
   },
 ]
 
-// Кнопка Скачать
 const DOWNLOAD_W = 133
 const DOWNLOAD_H = 45
 const DOWNLOAD_PATH = ticketShapePath(DOWNLOAD_W - 2, DOWNLOAD_H - 2, {
@@ -192,6 +193,9 @@ export default function TicketEditor() {
   const movie = items.find((m) => m.id === movieId)
   const userRating = movie ? ratings[movie.id] : undefined
   const userReview = movie ? reviews[movie.id] : undefined
+
+  const qrMatrix = useQrMatrix(movie ? getFilmUrl(movie.id) : null)
+
   useEffect(() => {
     if (!movie || !canvasRef.current) return
 
@@ -206,6 +210,7 @@ export default function TicketEditor() {
         genres: movie.genres,
         rating: userRating ?? movie.rating,
         review: userReview,
+        qr: qrMatrix,
         style: {
           shape: selectedShape,
           palette: selectedPalette,
@@ -224,7 +229,16 @@ export default function TicketEditor() {
     return () => {
       cancelled = true
     }
-  }, [movie, userRating, userReview, selectedShape, selectedPalette, selectedFont, selectedPattern])
+  }, [
+    movie,
+    userRating,
+    userReview,
+    qrMatrix,
+    selectedShape,
+    selectedPalette,
+    selectedFont,
+    selectedPattern,
+  ])
 
   const handleDownload = () => {
     const canvas = canvasRef.current
