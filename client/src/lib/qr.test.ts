@@ -17,7 +17,7 @@ describe('generateQrMatrix', () => {
 
   it('returns a square matrix of a valid QR size', () => {
     expect(matrix.length).toBeGreaterThanOrEqual(21)
-    expect((matrix.length - 21) % 4).toBe(0) // размеры QR: 21, 25, 29, ...
+    expect((matrix.length - 21) % 4).toBe(0)
     for (const row of matrix) {
       expect(row).toHaveLength(matrix.length)
     }

@@ -21,6 +21,5 @@ export function useQrMatrix(text: string | null): QrMatrix | null {
     return () => worker.terminate()
   }, [text])
 
-  // ответ для предыдущего текста (например, другого фильма) не показываем
   return result && result.text === text ? result.matrix : null
 }
